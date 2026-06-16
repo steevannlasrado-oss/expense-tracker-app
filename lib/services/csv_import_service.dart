@@ -52,6 +52,11 @@ class CsvImportService {
   final AccountDatabase _accountDb = AccountDatabase();
   final PaymentTypeDatabase _paymentTypeDb = PaymentTypeDatabase();
 
+  // Track "Imported" entries across rows to avoid duplicates
+  String? _importedCategoryId;
+  String? _importedAccountId;
+  String? _importedPaymentTypeId;
+
   static const List<String> expectedHeaders = [
     'Date',
     'Title',
@@ -88,6 +93,11 @@ class CsvImportService {
     final existingPaymentTypes = await _paymentTypeDb.getAllPaymentTypes();
     final existingTransactions = await _transactionDb.getAllTransactions();
 
+    // Reset cached "Imported" IDs for this import session
+    _importedCategoryId = null;
+    _importedAccountId = null;
+    _importedPaymentTypeId = null;
+
     int imported = 0;
     int skipped = 0;
     int duplicates = 0;
@@ -113,7 +123,6 @@ class CsvImportService {
           continue;
         }
 
-        // Determine category type from the Type column
         final typeStr = (rowData['Type'] ?? '').toLowerCase();
         final isExpense = typeStr != 'income';
 
@@ -245,8 +254,6 @@ class CsvImportService {
     return false;
   }
 
-  /// Find existing category by name or create new one.
-  /// [isExpense] determines the category type based on the CSV Type column.
   Future<String> _resolveOrCreateCategory(
     String name,
     List<Category> existing,
@@ -255,18 +262,31 @@ class CsvImportService {
   ) async {
     final trimmedName = name.trim();
     if (trimmedName.isEmpty) {
+      // Reuse cached "Imported" category ID
+      if (_importedCategoryId != null) return _importedCategoryId!;
+      // Check if "Imported" already exists in database
+      final importedCat = existing.where((c) => c.name == 'Imported').firstOrNull;
+      if (importedCat != null) {
+        _importedCategoryId = importedCat.id;
+        return importedCat.id;
+      }
+      // Fall back to first expense category
       final defaultCat = existing.where((c) => c.isExpense).firstOrNull;
-      return defaultCat?.id ?? await _createDefaultCategory(created);
+      if (defaultCat != null) return defaultCat.id;
+      // Last resort: create "Imported" category
+      final id = await _createDefaultCategory(created);
+      _importedCategoryId = id;
+      return id;
     }
     final match = existing.firstWhere(
       (c) => c.name.toLowerCase() == trimmedName.toLowerCase(),
       orElse: () => Category(name: '', type: CategoryType.expense),
     );
     if (match.name.isNotEmpty) return match.id;
-    // FIX: Use isExpense from the Type column instead of always expense
     final catType = isExpense ? CategoryType.expense : CategoryType.income;
     final newCategory = Category(name: trimmedName, type: catType);
     await _categoryDb.insertCategory(newCategory);
+    existing.add(newCategory);
     created.add(trimmedName);
     return newCategory.id;
   }
@@ -278,8 +298,18 @@ class CsvImportService {
   ) async {
     final trimmedName = name.trim();
     if (trimmedName.isEmpty) {
+      // Reuse cached "Imported" account ID
+      if (_importedAccountId != null) return _importedAccountId!;
+      final importedAcc = existing.where((a) => a.name == 'Imported').firstOrNull;
+      if (importedAcc != null) {
+        _importedAccountId = importedAcc.id;
+        return importedAcc.id;
+      }
       final defaultAcc = existing.firstOrNull;
-      return defaultAcc?.id ?? await _createDefaultAccount(created);
+      if (defaultAcc != null) return defaultAcc.id;
+      final id = await _createDefaultAccount(created);
+      _importedAccountId = id;
+      return id;
     }
     final match = existing.firstWhere(
       (a) => a.name.toLowerCase() == trimmedName.toLowerCase(),
@@ -288,6 +318,7 @@ class CsvImportService {
     if (match.name.isNotEmpty) return match.id;
     final newAccount = Account(name: trimmedName);
     await _accountDb.insertAccount(newAccount);
+    existing.add(newAccount);
     created.add(trimmedName);
     return newAccount.id;
   }
@@ -299,8 +330,18 @@ class CsvImportService {
   ) async {
     final trimmedName = name.trim();
     if (trimmedName.isEmpty) {
+      // Reuse cached "Imported" payment type ID
+      if (_importedPaymentTypeId != null) return _importedPaymentTypeId!;
+      final importedPt = existing.where((p) => p.name == 'Imported').firstOrNull;
+      if (importedPt != null) {
+        _importedPaymentTypeId = importedPt.id;
+        return importedPt.id;
+      }
       final defaultPt = existing.firstOrNull;
-      return defaultPt?.id ?? await _createDefaultPaymentType(created);
+      if (defaultPt != null) return defaultPt.id;
+      final id = await _createDefaultPaymentType(created);
+      _importedPaymentTypeId = id;
+      return id;
     }
     final match = existing.firstWhere(
       (p) => p.name.toLowerCase() == trimmedName.toLowerCase(),
@@ -309,6 +350,7 @@ class CsvImportService {
     if (match.name.isNotEmpty) return match.id;
     final newPaymentType = PaymentType(name: trimmedName);
     await _paymentTypeDb.insertPaymentType(newPaymentType);
+    existing.add(newPaymentType);
     created.add(trimmedName);
     return newPaymentType.id;
   }
@@ -334,12 +376,10 @@ class CsvImportService {
     return paymentType.id;
   }
 
-  /// Parse date from various formats with multiple fallbacks
   DateTime? _parseDate(String dateStr) {
     final trimmed = dateStr.trim();
     if (trimmed.isEmpty) return null;
 
-    // Try multiple date formats
     final formats = [
       DateFormat('yyyy-MM-dd HH:mm'),
       DateFormat('yyyy-MM-dd'),
@@ -357,16 +397,12 @@ class CsvImportService {
     for (final format in formats) {
       try {
         return format.parseStrict(trimmed);
-      } catch (_) {
-        // Try next format
-      }
+      } catch (_) {}
     }
 
-    // Try DateTime.tryParse as fallback
     final parsed = DateTime.tryParse(trimmed);
     if (parsed != null) return parsed;
 
-    // Try milliseconds since epoch
     final millis = int.tryParse(trimmed);
     if (millis != null && millis > 1000000000) {
       try {

@@ -42,27 +42,44 @@ void main() async {
     await ErrorHandler.logError('ScheduledExport', e, stack);
   }
 
+  // Create provider instances ONCE — used for both seeding and app
   final currencyProvider = CurrencyProvider();
   await currencyProvider.loadCurrencies();
 
-  // Seed default data on first launch
   final accountProvider = AccountProvider();
   final categoryProvider = CategoryProvider();
   final paymentTypeProvider = PaymentTypeProvider();
+  final recurringTransactionProvider = RecurringTransactionProvider();
+  final transactionProvider = TransactionProvider();
+
+  // Seed default data on first launch
   await accountProvider.seedDefaultAccounts();
   await categoryProvider.seedDefaultCategories();
   await paymentTypeProvider.seedDefaultPaymentTypes();
+
+  // Generate due recurring transactions at startup
+  try {
+    await recurringTransactionProvider.loadRecurringTransactions();
+    final generated = await recurringTransactionProvider.generateDueTransactions(
+      addTransaction: (tx) => transactionProvider.addTransaction(tx),
+    );
+    if (generated > 0) {
+      debugPrint('[Startup] Generated $generated recurring transaction(s)');
+    }
+  } catch (e, stack) {
+    await ErrorHandler.logError('RecurringTxStartup', e, stack);
+  }
 
   runApp(
     MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => themeProvider),
-        ChangeNotifierProvider(create: (_) => AccountProvider()),
-        ChangeNotifierProvider(create: (_) => CategoryProvider()),
-        ChangeNotifierProvider(create: (_) => PaymentTypeProvider()),
-        ChangeNotifierProvider(create: (_) => TransactionProvider()),
+        ChangeNotifierProvider(create: (_) => accountProvider),
+        ChangeNotifierProvider(create: (_) => categoryProvider),
+        ChangeNotifierProvider(create: (_) => paymentTypeProvider),
+        ChangeNotifierProvider(create: (_) => transactionProvider),
         ChangeNotifierProvider(create: (_) => BudgetProvider()),
-        ChangeNotifierProvider(create: (_) => RecurringTransactionProvider()),
+        ChangeNotifierProvider(create: (_) => recurringTransactionProvider),
         ChangeNotifierProvider(create: (_) => PlaceProvider()),
         ChangeNotifierProvider(create: (_) => currencyProvider),
         ChangeNotifierProvider(create: (_) => EventProvider()),
