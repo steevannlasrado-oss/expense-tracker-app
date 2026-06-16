@@ -1,0 +1,64 @@
+name: expense_tracker
+description: "A lightweight offline-friendly personal expense tracker app."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.11.4
+
+dependencies:
+  flutter:
+    sdk: flutter
+  
+  # Database
+  sqflite: ^2.3.0
+  path: ^1.8.3
+  
+  # State Management
+  provider: ^6.1.1
+  
+  # File & Image Handling
+  path_provider: ^2.1.1
+  image_picker: ^1.0.4
+  file_picker: ^8.0.0
+  
+  # UI & Formatting
+  intl: ^0.18.1
+  
+  # Utilities
+  shared_preferences: ^2.2.2
+  uuid: ^4.1.0
+
+  # HTTP
+  http: ^1.1.0
+
+  # Export
+  csv: ^6.0.0
+  pdf: ^3.10.4
+  permission_handler: ^11.0.1
+  share_plus: ^7.2.1
+
+  # Charts
+  fl_chart: ^0.65.0
+
+  # Backup & Archive
+  archive: ^3.4.10
+
+  # PDF Viewer
+  flutter_pdfview: ^1.3.2
+
+  # Icons
+  cupertino_icons: ^1.0.8
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.0
+  flutter_launcher_icons: ^0.14.4
+
+flutter:
+  uses-material-design: true
+  
+  assets:
+    - assets/images/
+    - assets/icons/
