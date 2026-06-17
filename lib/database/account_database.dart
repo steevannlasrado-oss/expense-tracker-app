@@ -26,6 +26,19 @@ class AccountDatabase {
     return List.generate(maps.length, (i) => Account.fromMap(maps[i]));
   }
 
+  /// Get account by name (case-insensitive)
+  Future<Account?> getAccountByName(String name) async {
+    final db = await _databaseHelper.database;
+    final List<Map<String, dynamic>> maps = await db.query(
+      DatabaseHelper.tableAccounts,
+      where: 'LOWER(name) = LOWER(?)',
+      whereArgs: [name],
+      limit: 1,
+    );
+    if (maps.isNotEmpty) return Account.fromMap(maps.first);
+    return null;
+  }
+
   /// Get account by ID
   Future<Account?> getAccountById(String id) async {
     final db = await _databaseHelper.database;

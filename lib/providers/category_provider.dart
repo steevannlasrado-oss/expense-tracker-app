@@ -1,5 +1,4 @@
 import 'package:flutter/foundation.dart' hide Category;
-import 'package:shared_preferences/shared_preferences.dart';
 import '../models/category.dart';
 import '../database/category_database.dart';
 
@@ -15,93 +14,49 @@ class CategoryProvider with ChangeNotifier {
   bool get isLoading => _isLoading;
   String? get error => _error;
 
-  List<Category> get incomeCategories => _categories
-      .where((c) => c.type == CategoryType.income && !c.isInternal)
-      .toList();
+  List<Category> get expenseCategories =>
+      _categories.where((c) => c.type == CategoryType.expense).toList();
 
-  List<Category> get expenseCategories => _categories
-      .where((c) => c.type == CategoryType.expense && !c.isInternal)
-      .toList();
+  List<Category> get incomeCategories =>
+      _categories.where((c) => c.type == CategoryType.income).toList();
 
-  Category? get transferCategory => _categories
-      .where((c) => c.id == transferCategoryId)
-      .firstOrNull;
+  Category? get transferCategory =>
+      _categories.where((c) => c.id == transferCategoryId).firstOrNull;
 
-  /// Seed default categories on first launch. Safe to call multiple times.
+  /// Seed default categories. Idempotent — only inserts missing entries by name+type.
+  /// Safe to call every time the app starts.
   Future<void> seedDefaultCategories() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      const seedKey = 'defaults_seeded_categories_v3';
-      if (prefs.getBool(seedKey) == true) {
-        debugPrint('[Seed] Categories already seeded, skipping');
-        return;
-      }
-
-      final existing = await _categoryDatabase.getCategoriesCount();
-      if (existing > 0) {
-        debugPrint('[Seed] Categories table has $existing rows, marking seeded');
-        await prefs.setBool(seedKey, true);
-        return;
-      }
-
-      final defaults = <Category>[];
-
-      // === INCOME CATEGORIES ===
-      final incomeData = <Map<String, String>>[
-        {'name': 'Salary', 'desc': 'Regular employment income'},
-        {'name': 'Cashback', 'desc': 'Cashback rewards from cards or apps'},
-        {'name': 'Rewards', 'desc': 'Loyalty or reward points redeemed'},
-        {'name': 'Interest', 'desc': 'Interest from savings or deposits'},
-        {'name': 'Bonus', 'desc': 'Performance or annual bonus'},
-        {'name': 'Freelance', 'desc': 'Freelance project income'},
+      final defaults = <Category>[
+        // Expense categories
+        Category(name: 'Food', type: CategoryType.expense, description: 'Food and dining expenses', icon: 'restaurant', color: '#FF5722'),
+        Category(name: 'Transport', type: CategoryType.expense, description: 'Transportation costs', icon: 'directions_car', color: '#2196F3'),
+        Category(name: 'Rent', type: CategoryType.expense, description: 'Rent and housing', icon: 'home', color: '#9C27B0'),
+        Category(name: 'Utilities', type: CategoryType.expense, description: 'Electricity, water, internet', icon: 'bolt', color: '#FF9800'),
+        Category(name: 'Entertainment', type: CategoryType.expense, description: 'Movies, games, hobbies', icon: 'movie', color: '#E91E63'),
+        Category(name: 'Shopping', type: CategoryType.expense, description: 'Clothing, electronics, etc.', icon: 'shopping_bag', color: '#00BCD4'),
+        Category(name: 'Health', type: CategoryType.expense, description: 'Medical and health expenses', icon: 'local_hospital', color: '#F44336'),
+        Category(name: 'Education', type: CategoryType.expense, description: 'Books, courses, tuition', icon: 'school', color: '#3F51B5'),
+        // Income categories
+        Category(name: 'Salary', type: CategoryType.income, description: 'Monthly salary income', icon: 'payments', color: '#4CAF50'),
+        Category(name: 'Cashback', type: CategoryType.income, description: 'Cashback rewards', icon: 'card_giftcard', color: '#8BC34A'),
+        Category(name: 'Rewards', type: CategoryType.income, description: 'Loyalty rewards', icon: 'star', color: '#CDDC39'),
+        Category(name: 'Interest', type: CategoryType.income, description: 'Bank interest earned', icon: 'savings', color: '#009688'),
+        Category(name: 'Bonus', type: CategoryType.income, description: 'Performance bonus', icon: 'emoji_events', color: '#FFC107'),
+        Category(name: 'Freelance', type: CategoryType.income, description: 'Freelance income', icon: 'work', color: '#607D8B'),
+        // Internal transfer category
+        Category(id: transferCategoryId, name: 'Transfer', type: CategoryType.expense, description: 'Internal account transfers', icon: 'swap_horiz', color: '#795548', isInternal: true),
       ];
-      for (final item in incomeData) {
-        defaults.add(Category(
-          name: item['name']!,
-          description: item['desc'],
-          type: CategoryType.income,
-          icon: 'arrow_downward',
-          color: '#4CAF50',
-          isInternal: false,
-        ));
-      }
-
-      // === EXPENSE CATEGORIES ===
-      final expenseData = <Map<String, String>>[
-        {'name': 'Food', 'desc': 'Food and dining expenses'},
-        {'name': 'Transport', 'desc': 'Transport and travel expenses'},
-        {'name': 'Rent', 'desc': 'Rent and housing expenses'},
-        {'name': 'Utilities', 'desc': 'Utility bills and services'},
-        {'name': 'Entertainment', 'desc': 'Entertainment and leisure'},
-        {'name': 'Shopping', 'desc': 'Shopping and purchases'},
-        {'name': 'Health', 'desc': 'Health and medical expenses'},
-        {'name': 'Education', 'desc': 'Education and learning expenses'},
-      ];
-      for (final item in expenseData) {
-        defaults.add(Category(
-          name: item['name']!,
-          description: item['desc'],
-          type: CategoryType.expense,
-          icon: 'arrow_upward',
-          color: '#F44336',
-          isInternal: false,
-        ));
-      }
-
-      // === TRANSFER CATEGORY (internal) ===
-      defaults.add(Category(
-        id: transferCategoryId,
-        name: 'Transfer',
-        description: 'Internal transfer between accounts',
-        type: CategoryType.expense,
-        icon: 'swap_horiz',
-        color: '#2196F3',
-        isInternal: true,
-      ));
 
       int inserted = 0;
+      int skipped = 0;
       for (final category in defaults) {
         try {
+          final existing = await _categoryDatabase.getCategoryByName(category.name, category.type);
+          if (existing != null) {
+            skipped++;
+            continue;
+          }
           await _categoryDatabase.insertCategory(category);
           inserted++;
         } catch (e) {
@@ -109,8 +64,7 @@ class CategoryProvider with ChangeNotifier {
         }
       }
 
-      debugPrint('[Seed] Inserted $inserted/${defaults.length} default categories');
-      await prefs.setBool(seedKey, true);
+      debugPrint('[Seed] Categories: $inserted inserted, $skipped already existed');
       await loadCategories();
     } catch (e) {
       debugPrint('[Seed] Category seeding error: $e');
@@ -155,12 +109,6 @@ class CategoryProvider with ChangeNotifier {
 
   Future<bool> deleteCategory(String categoryId) async {
     try {
-      final category = getCategoryById(categoryId);
-      if (category != null && category.isInternal) {
-        _error = 'Cannot delete internal system categories';
-        notifyListeners();
-        return false;
-      }
       await _categoryDatabase.deleteCategory(categoryId);
       await loadCategories();
       return true;
@@ -223,7 +171,7 @@ class CategoryProvider with ChangeNotifier {
     try {
       return await _categoryDatabase.getCategoriesCountByType(type);
     } catch (e) {
-      _error = 'Failed to get categories count by type: $e';
+      _error = 'Failed to get categories count: $e';
       notifyListeners();
       return 0;
     }

@@ -26,6 +26,19 @@ class PaymentTypeDatabase {
     return List.generate(maps.length, (i) => PaymentType.fromMap(maps[i]));
   }
 
+  /// Get payment type by name (case-insensitive)
+  Future<PaymentType?> getPaymentTypeByName(String name) async {
+    final db = await _databaseHelper.database;
+    final List<Map<String, dynamic>> maps = await db.query(
+      DatabaseHelper.tablePaymentTypes,
+      where: 'LOWER(name) = LOWER(?)',
+      whereArgs: [name],
+      limit: 1,
+    );
+    if (maps.isNotEmpty) return PaymentType.fromMap(maps.first);
+    return null;
+  }
+
   /// Get payment type by ID
   Future<PaymentType?> getPaymentTypeById(String id) async {
     final db = await _databaseHelper.database;

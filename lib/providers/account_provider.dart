@@ -1,5 +1,4 @@
 import 'package:flutter/foundation.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../models/account.dart';
 import '../database/account_database.dart';
 import '../database/transaction_database.dart';
@@ -124,23 +123,10 @@ class AccountProvider with ChangeNotifier {
     return total;
   }
 
-  /// Seed default accounts on first launch. Safe to call multiple times.
+  /// Seed default accounts. Idempotent — only inserts missing entries by name.
+  /// Safe to call every time the app starts.
   Future<void> seedDefaultAccounts() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      const seedKey = 'defaults_seeded_accounts_v2';
-      if (prefs.getBool(seedKey) == true) {
-        debugPrint('[Seed] Accounts already seeded, skipping');
-        return;
-      }
-
-      final existing = await _accountDatabase.getAccountsCount();
-      if (existing > 0) {
-        debugPrint('[Seed] Accounts table has $existing rows, marking seeded');
-        await prefs.setBool(seedKey, true);
-        return;
-      }
-
       final defaults = [
         Account(name: 'Bank', description: 'Primary bank account', icon: 'account_balance', initialBalance: 0.0),
         Account(name: 'Cash', description: 'Physical cash on hand', icon: 'money', initialBalance: 0.0),
@@ -152,8 +138,14 @@ class AccountProvider with ChangeNotifier {
       ];
 
       int inserted = 0;
+      int skipped = 0;
       for (final account in defaults) {
         try {
+          final existing = await _accountDatabase.getAccountByName(account.name);
+          if (existing != null) {
+            skipped++;
+            continue;
+          }
           await _accountDatabase.insertAccount(account);
           inserted++;
         } catch (e) {
@@ -161,8 +153,7 @@ class AccountProvider with ChangeNotifier {
         }
       }
 
-      debugPrint('[Seed] Inserted $inserted/${defaults.length} default accounts');
-      await prefs.setBool(seedKey, true);
+      debugPrint('[Seed] Accounts: $inserted inserted, $skipped already existed');
       await loadAccounts();
     } catch (e) {
       debugPrint('[Seed] Account seeding error: $e');

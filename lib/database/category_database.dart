@@ -26,6 +26,19 @@ class CategoryDatabase {
     return List.generate(maps.length, (i) => Category.fromMap(maps[i]));
   }
 
+  /// Get category by name and type (case-insensitive)
+  Future<Category?> getCategoryByName(String name, CategoryType type) async {
+    final db = await _databaseHelper.database;
+    final List<Map<String, dynamic>> maps = await db.query(
+      DatabaseHelper.tableCategories,
+      where: 'LOWER(name) = LOWER(?) AND type = ?',
+      whereArgs: [name, type.name],
+      limit: 1,
+    );
+    if (maps.isNotEmpty) return Category.fromMap(maps.first);
+    return null;
+  }
+
   /// Get category by ID
   Future<Category?> getCategoryById(String id) async {
     final db = await _databaseHelper.database;
