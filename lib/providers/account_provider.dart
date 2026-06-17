@@ -124,17 +124,15 @@ class AccountProvider with ChangeNotifier {
   }
 
   /// Seed default accounts. Idempotent — only inserts missing entries by name.
-  /// Safe to call every time the app starts.
   Future<void> seedDefaultAccounts() async {
     try {
       final defaults = [
-        Account(name: 'Bank', description: 'Primary bank account', icon: 'account_balance', initialBalance: 0.0),
-        Account(name: 'Cash', description: 'Physical cash on hand', icon: 'money', initialBalance: 0.0),
-        Account(name: 'Credit Card', description: 'Credit card account', icon: 'credit_card', initialBalance: 0.0),
-        Account(name: 'Salary Account', description: 'Salary deposit account', icon: 'account_balance_wallet', initialBalance: 0.0),
-        Account(name: 'Wallet', description: 'Digital wallet', icon: 'account_balance_wallet', initialBalance: 0.0),
-        Account(name: 'Paytm', description: 'Paytm wallet', icon: 'smartphone', initialBalance: 0.0),
-        Account(name: 'Google Pay', description: 'Google Pay account', icon: 'smartphone', initialBalance: 0.0),
+        Account(name: 'Cash', description: 'Physical cash on hand', icon: 'money'),
+        Account(name: 'Salary Account', description: 'Primary salary deposit account', icon: 'account_balance'),
+        Account(name: 'Savings Account', description: 'Long-term savings account', icon: 'savings'),
+        Account(name: 'Credit Card', description: 'Credit card account', icon: 'credit_card'),
+        Account(name: 'Digital Wallet', description: 'Digital wallet (Paytm, GPay, etc.)', icon: 'account_balance_wallet'),
+        Account(name: 'Business Account', description: 'Business transactions account', icon: 'business'),
       ];
 
       int inserted = 0;
@@ -142,17 +140,13 @@ class AccountProvider with ChangeNotifier {
       for (final account in defaults) {
         try {
           final existing = await _accountDatabase.getAccountByName(account.name);
-          if (existing != null) {
-            skipped++;
-            continue;
-          }
+          if (existing != null) { skipped++; continue; }
           await _accountDatabase.insertAccount(account);
           inserted++;
         } catch (e) {
           debugPrint('[Seed] Failed to insert account "${account.name}": $e');
         }
       }
-
       debugPrint('[Seed] Accounts: $inserted inserted, $skipped already existed');
       await loadAccounts();
     } catch (e) {
@@ -215,11 +209,8 @@ class AccountProvider with ChangeNotifier {
   }
 
   Account? getAccountById(String id) {
-    try {
-      return _accounts.firstWhere((account) => account.id == id);
-    } catch (e) {
-      return null;
-    }
+    try { return _accounts.firstWhere((a) => a.id == id); }
+    catch (e) { return null; }
   }
 
   Future<bool> updateAccountBalance(String accountId, double newBalance) async {
@@ -235,32 +226,15 @@ class AccountProvider with ChangeNotifier {
   }
 
   Future<List<Account>> searchAccounts(String query) async {
-    try {
-      return await _accountDatabase.searchAccounts(query);
-    } catch (e) {
-      _error = 'Failed to search accounts: $e';
-      notifyListeners();
-      return [];
-    }
+    try { return await _accountDatabase.searchAccounts(query); }
+    catch (e) { _error = 'Failed to search accounts: $e'; notifyListeners(); return []; }
   }
 
   Future<int> getAccountsCount() async {
-    try {
-      return await _accountDatabase.getAccountsCount();
-    } catch (e) {
-      _error = 'Failed to get accounts count: $e';
-      notifyListeners();
-      return 0;
-    }
+    try { return await _accountDatabase.getAccountsCount(); }
+    catch (e) { _error = 'Failed to get accounts count: $e'; notifyListeners(); return 0; }
   }
 
-  void clearError() {
-    _error = null;
-    notifyListeners();
-  }
-
-  void _setLoading(bool loading) {
-    _isLoading = loading;
-    notifyListeners();
-  }
+  void clearError() { _error = null; notifyListeners(); }
+  void _setLoading(bool loading) { _isLoading = loading; notifyListeners(); }
 }
