@@ -1,14 +1,13 @@
 import 'dart:io';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:provider/provider.dart';
-import 'package:flutter/material.dart' hide Category;
+import 'package:flutter/material.dart';
 import 'export_service.dart';
 import 'error_handler.dart';
 import '../providers/transaction_provider.dart';
 import '../providers/category_provider.dart';
 import '../providers/account_provider.dart';
 import '../providers/payment_type_provider.dart';
-import '../providers/currency_provider.dart';
 import '../models/category.dart';
 import '../models/account.dart';
 import '../models/payment_type.dart';
@@ -85,6 +84,7 @@ class ScheduledExportService {
   static Future<String?> runExport(BuildContext context) async {
     try {
       final format = await getFormat();
+      if (!context.mounted) return null;
       final exportService = ExportService();
 
       final txProvider = Provider.of<TransactionProvider>(context, listen: false);
