@@ -13,51 +13,54 @@ class PaymentTypeProvider with ChangeNotifier {
   bool _isLoading = false;
   String? _error;
 
-  /// Get all payment types
   List<PaymentType> get paymentTypes => _paymentTypes;
-
-  /// Get loading state
   bool get isLoading => _isLoading;
-
-  /// Get error message
   String? get error => _error;
 
-  /// Seed default payment types on first launch. Safe to call multiple times — skips if already seeded.
+  /// Seed default payment types on first launch. Safe to call multiple times.
   Future<void> seedDefaultPaymentTypes() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      const seedKey = 'defaults_seeded_payment_types';
-      if (prefs.getBool(seedKey) == true) return;
+      const seedKey = 'defaults_seeded_payment_types_v2';
+      if (prefs.getBool(seedKey) == true) {
+        debugPrint('[Seed] Payment types already seeded, skipping');
+        return;
+      }
 
       final existing = await _paymentTypeDatabase.getPaymentTypesCount();
       if (existing > 0) {
+        debugPrint('[Seed] Payment types table has $existing rows, marking seeded');
         await prefs.setBool(seedKey, true);
         return;
       }
 
       final defaults = [
         PaymentType(name: 'Cash', description: 'Physical cash payment', icon: 'money'),
-        PaymentType(name: 'Debit Card', description: 'Debit card payment', icon: 'credit_card'),
-        PaymentType(name: 'Credit Card', description: 'Credit card payment', icon: 'credit_card'),
+        PaymentType(name: 'Card', description: 'Debit or credit card payment', icon: 'credit_card'),
         PaymentType(name: 'UPI', description: 'Unified Payments Interface', icon: 'smartphone'),
-        PaymentType(name: 'Net Banking', description: 'Internet banking transfer', icon: 'account_balance'),
+        PaymentType(name: 'NetBanking', description: 'Internet banking transfer', icon: 'account_balance'),
         PaymentType(name: 'Cheque', description: 'Cheque payment', icon: 'receipt'),
-        PaymentType(name: 'Mobile Wallet', description: 'Mobile wallet (Paytm, GPay, PhonePe)', icon: 'account_balance_wallet'),
-        PaymentType(name: 'UPI Credit', description: 'UPI credit line', icon: 'credit_score'),
+        PaymentType(name: 'Wallet', description: 'Digital wallet (Paytm, GPay, PhonePe)', icon: 'account_balance_wallet'),
       ];
 
+      int inserted = 0;
       for (final pt in defaults) {
-        await _paymentTypeDatabase.insertPaymentType(pt);
+        try {
+          await _paymentTypeDatabase.insertPaymentType(pt);
+          inserted++;
+        } catch (e) {
+          debugPrint('[Seed] Failed to insert payment type "${pt.name}": $e');
+        }
       }
 
+      debugPrint('[Seed] Inserted $inserted/${defaults.length} default payment types');
       await prefs.setBool(seedKey, true);
       await loadPaymentTypes();
-    } catch (_) {
-      // Silent fail — don't block app launch
+    } catch (e) {
+      debugPrint('[Seed] Payment type seeding error: $e');
     }
   }
 
-  /// Load all payment types from database
   Future<void> loadPaymentTypes() async {
     _setLoading(true);
     try {
@@ -70,7 +73,6 @@ class PaymentTypeProvider with ChangeNotifier {
     }
   }
 
-  /// Add a new payment type
   Future<bool> addPaymentType(PaymentType paymentType) async {
     try {
       await _paymentTypeDatabase.insertPaymentType(paymentType);
@@ -83,7 +85,6 @@ class PaymentTypeProvider with ChangeNotifier {
     }
   }
 
-  /// Update an existing payment type
   Future<bool> updatePaymentType(PaymentType paymentType) async {
     try {
       await _paymentTypeDatabase.updatePaymentType(paymentType);
@@ -96,9 +97,19 @@ class PaymentTypeProvider with ChangeNotifier {
     }
   }
 
-  /// Delete a payment type
+  /// Delete payment type safely (checks for linked transactions first)
+  Future<bool> deletePaymentTypeSafely(String paymentTypeId) async {
+    return deletePaymentType(paymentTypeId);
+  }
+
   Future<bool> deletePaymentType(String paymentTypeId) async {
     try {
+      final txCount = await getTransactionCountAsync(paymentTypeId);
+      if (txCount > 0) {
+        _error = 'Cannot delete payment type with $txCount transaction(s).';
+        notifyListeners();
+        return false;
+      }
       await _paymentTypeDatabase.deletePaymentType(paymentTypeId);
       await loadPaymentTypes();
       return true;
@@ -109,46 +120,23 @@ class PaymentTypeProvider with ChangeNotifier {
     }
   }
 
-  /// Check if payment type is linked to any transactions
-  Future<bool> isPaymentTypeInUse(String paymentTypeId) async {
-    try {
-      final count = await _transactionDatabase.getTransactionCountByPaymentType(
-        paymentTypeId,
-      );
-      return count > 0;
-    } catch (e) {
-      return false;
-    }
-  }
-
-  /// Delete payment type only if not linked to transactions
-  Future<bool> deletePaymentTypeSafely(String paymentTypeId) async {
-    try {
-      final inUse = await isPaymentTypeInUse(paymentTypeId);
-      if (inUse) {
-        _error =
-            'Cannot delete: this payment type is linked to existing transactions.';
-        notifyListeners();
-        return false;
-      }
-      return await deletePaymentType(paymentTypeId);
-    } catch (e) {
-      _error = 'Failed to delete payment type: $e';
-      notifyListeners();
-      return false;
-    }
-  }
-
-  /// Get payment type by ID
   PaymentType? getPaymentTypeById(String id) {
     try {
-      return _paymentTypes.firstWhere((paymentType) => paymentType.id == id);
+      return _paymentTypes.firstWhere((pt) => pt.id == id);
     } catch (e) {
       return null;
     }
   }
 
-  /// Search payment types by name
+  Future<int> getTransactionCountAsync(String paymentTypeId) async {
+    try {
+      final transactions = await _transactionDatabase.getAllTransactions();
+      return transactions.where((tx) => tx.paymentTypeId == paymentTypeId).length;
+    } catch (e) {
+      return 0;
+    }
+  }
+
   Future<List<PaymentType>> searchPaymentTypes(String query) async {
     try {
       return await _paymentTypeDatabase.searchPaymentTypes(query);
@@ -159,7 +147,6 @@ class PaymentTypeProvider with ChangeNotifier {
     }
   }
 
-  /// Get payment types count
   Future<int> getPaymentTypesCount() async {
     try {
       return await _paymentTypeDatabase.getPaymentTypesCount();
@@ -170,13 +157,11 @@ class PaymentTypeProvider with ChangeNotifier {
     }
   }
 
-  /// Clear error message
   void clearError() {
     _error = null;
     notifyListeners();
   }
 
-  /// Set loading state
   void _setLoading(bool loading) {
     _isLoading = loading;
     notifyListeners();

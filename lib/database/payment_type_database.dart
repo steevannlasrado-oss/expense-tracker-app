@@ -12,7 +12,7 @@ class PaymentTypeDatabase {
     return await db.insert(
       DatabaseHelper.tablePaymentTypes,
       paymentType.toMap(),
-      conflictAlgorithm: ConflictAlgorithm.replace,
+      conflictAlgorithm: ConflictAlgorithm.ignore,
     );
   }
 
@@ -23,10 +23,7 @@ class PaymentTypeDatabase {
       DatabaseHelper.tablePaymentTypes,
       orderBy: 'name ASC',
     );
-
-    return List.generate(maps.length, (i) {
-      return PaymentType.fromMap(maps[i]);
-    });
+    return List.generate(maps.length, (i) => PaymentType.fromMap(maps[i]));
   }
 
   /// Get payment type by ID
@@ -38,10 +35,7 @@ class PaymentTypeDatabase {
       whereArgs: [id],
       limit: 1,
     );
-
-    if (maps.isNotEmpty) {
-      return PaymentType.fromMap(maps.first);
-    }
+    if (maps.isNotEmpty) return PaymentType.fromMap(maps.first);
     return null;
   }
 
@@ -75,10 +69,7 @@ class PaymentTypeDatabase {
       whereArgs: ['%$query%'],
       orderBy: 'name ASC',
     );
-
-    return List.generate(maps.length, (i) {
-      return PaymentType.fromMap(maps[i]);
-    });
+    return List.generate(maps.length, (i) => PaymentType.fromMap(maps[i]));
   }
 
   /// Get payment types count
@@ -87,7 +78,6 @@ class PaymentTypeDatabase {
     final result = await db.rawQuery(
       'SELECT COUNT(*) as count FROM ${DatabaseHelper.tablePaymentTypes}',
     );
-
     return result.first['count'] as int? ?? 0;
   }
 }

@@ -12,7 +12,7 @@ class CategoryDatabase {
     return await db.insert(
       DatabaseHelper.tableCategories,
       category.toMap(),
-      conflictAlgorithm: ConflictAlgorithm.replace,
+      conflictAlgorithm: ConflictAlgorithm.ignore,
     );
   }
 
@@ -23,25 +23,7 @@ class CategoryDatabase {
       DatabaseHelper.tableCategories,
       orderBy: 'name ASC',
     );
-
-    return List.generate(maps.length, (i) {
-      return Category.fromMap(maps[i]);
-    });
-  }
-
-  /// Get categories by type (income/expense)
-  Future<List<Category>> getCategoriesByType(CategoryType type) async {
-    final db = await _databaseHelper.database;
-    final List<Map<String, dynamic>> maps = await db.query(
-      DatabaseHelper.tableCategories,
-      where: 'type = ?',
-      whereArgs: [type.name],
-      orderBy: 'name ASC',
-    );
-
-    return List.generate(maps.length, (i) {
-      return Category.fromMap(maps[i]);
-    });
+    return List.generate(maps.length, (i) => Category.fromMap(maps[i]));
   }
 
   /// Get category by ID
@@ -53,40 +35,8 @@ class CategoryDatabase {
       whereArgs: [id],
       limit: 1,
     );
-
-    if (maps.isNotEmpty) {
-      return Category.fromMap(maps.first);
-    }
+    if (maps.isNotEmpty) return Category.fromMap(maps.first);
     return null;
-  }
-
-  /// Get child categories for a parent category
-  Future<List<Category>> getChildCategories(String parentId) async {
-    final db = await _databaseHelper.database;
-    final List<Map<String, dynamic>> maps = await db.query(
-      DatabaseHelper.tableCategories,
-      where: 'parent_id = ?',
-      whereArgs: [parentId],
-      orderBy: 'name ASC',
-    );
-
-    return List.generate(maps.length, (i) {
-      return Category.fromMap(maps[i]);
-    });
-  }
-
-  /// Get root categories (categories without parent)
-  Future<List<Category>> getRootCategories() async {
-    final db = await _databaseHelper.database;
-    final List<Map<String, dynamic>> maps = await db.query(
-      DatabaseHelper.tableCategories,
-      where: 'parent_id IS NULL',
-      orderBy: 'name ASC',
-    );
-
-    return List.generate(maps.length, (i) {
-      return Category.fromMap(maps[i]);
-    });
   }
 
   /// Update an existing category
@@ -110,10 +60,39 @@ class CategoryDatabase {
     );
   }
 
-  /// Delete all categories
-  Future<int> deleteAllCategories() async {
+  /// Get categories by type
+  Future<List<Category>> getCategoriesByType(CategoryType type) async {
     final db = await _databaseHelper.database;
-    return await db.delete(DatabaseHelper.tableCategories);
+    final List<Map<String, dynamic>> maps = await db.query(
+      DatabaseHelper.tableCategories,
+      where: 'type = ?',
+      whereArgs: [type.name],
+      orderBy: 'name ASC',
+    );
+    return List.generate(maps.length, (i) => Category.fromMap(maps[i]));
+  }
+
+  /// Get child categories for a parent category
+  Future<List<Category>> getChildCategories(String parentId) async {
+    final db = await _databaseHelper.database;
+    final List<Map<String, dynamic>> maps = await db.query(
+      DatabaseHelper.tableCategories,
+      where: 'parent_id = ?',
+      whereArgs: [parentId],
+      orderBy: 'name ASC',
+    );
+    return List.generate(maps.length, (i) => Category.fromMap(maps[i]));
+  }
+
+  /// Get root categories (categories without parent)
+  Future<List<Category>> getRootCategories() async {
+    final db = await _databaseHelper.database;
+    final List<Map<String, dynamic>> maps = await db.query(
+      DatabaseHelper.tableCategories,
+      where: 'parent_id IS NULL',
+      orderBy: 'name ASC',
+    );
+    return List.generate(maps.length, (i) => Category.fromMap(maps[i]));
   }
 
   /// Search categories by name
@@ -125,10 +104,7 @@ class CategoryDatabase {
       whereArgs: ['%$query%'],
       orderBy: 'name ASC',
     );
-
-    return List.generate(maps.length, (i) {
-      return Category.fromMap(maps[i]);
-    });
+    return List.generate(maps.length, (i) => Category.fromMap(maps[i]));
   }
 
   /// Get categories count by type
@@ -138,7 +114,6 @@ class CategoryDatabase {
       'SELECT COUNT(*) as count FROM ${DatabaseHelper.tableCategories} WHERE type = ?',
       [type.name],
     );
-
     return result.first['count'] as int? ?? 0;
   }
 
@@ -148,7 +123,6 @@ class CategoryDatabase {
     final result = await db.rawQuery(
       'SELECT COUNT(*) as count FROM ${DatabaseHelper.tableCategories}',
     );
-
     return result.first['count'] as int? ?? 0;
   }
 }

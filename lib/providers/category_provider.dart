@@ -11,38 +11,35 @@ class CategoryProvider with ChangeNotifier {
   bool _isLoading = false;
   String? _error;
 
-  /// Get all categories (including internal)
   List<Category> get categories => _categories;
-
-  /// Get loading state
   bool get isLoading => _isLoading;
-
-  /// Get error message
   String? get error => _error;
 
-  /// Get income categories (excluding internal)
   List<Category> get incomeCategories => _categories
       .where((c) => c.type == CategoryType.income && !c.isInternal)
       .toList();
 
-  /// Get expense categories (excluding internal)
   List<Category> get expenseCategories => _categories
       .where((c) => c.type == CategoryType.expense && !c.isInternal)
       .toList();
 
-  /// Get the internal Transfer category
-  Category? get transferCategory =>
-      _categories.where((c) => c.id == transferCategoryId).firstOrNull;
+  Category? get transferCategory => _categories
+      .where((c) => c.id == transferCategoryId)
+      .firstOrNull;
 
-  /// Seed default categories on first launch. Safe to call multiple times — skips if already seeded.
+  /// Seed default categories on first launch. Safe to call multiple times.
   Future<void> seedDefaultCategories() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      const seedKey = 'defaults_seeded_categories_v2';
-      if (prefs.getBool(seedKey) == true) return;
+      const seedKey = 'defaults_seeded_categories_v3';
+      if (prefs.getBool(seedKey) == true) {
+        debugPrint('[Seed] Categories already seeded, skipping');
+        return;
+      }
 
       final existing = await _categoryDatabase.getCategoriesCount();
       if (existing > 0) {
+        debugPrint('[Seed] Categories table has $existing rows, marking seeded');
         await prefs.setBool(seedKey, true);
         return;
       }
@@ -52,19 +49,11 @@ class CategoryProvider with ChangeNotifier {
       // === INCOME CATEGORIES ===
       final incomeData = <Map<String, String>>[
         {'name': 'Salary', 'desc': 'Regular employment income'},
-        {'name': 'Bonus', 'desc': 'Performance or annual bonus'},
-        {'name': 'Business Income', 'desc': 'Revenue from business activities'},
-        {'name': 'Freelance', 'desc': 'Freelance project income'},
-        {'name': 'Interest', 'desc': 'Interest from savings or deposits'},
-        {'name': 'Dividends', 'desc': 'Dividend income from investments'},
-        {'name': 'Rental Income', 'desc': 'Income from property rental'},
-        {'name': 'Cashbacks', 'desc': 'Cashback rewards from cards or apps'},
+        {'name': 'Cashback', 'desc': 'Cashback rewards from cards or apps'},
         {'name': 'Rewards', 'desc': 'Loyalty or reward points redeemed'},
-        {'name': 'Other Income', 'desc': 'Miscellaneous income'},
-        {'name': 'Cash Deposit', 'desc': 'Cash deposited into account'},
-        {'name': 'Borrowed Money', 'desc': 'Money borrowed from others'},
-        {'name': 'Loan Repayment Received', 'desc': 'Loan repayment received from borrower'},
-        {'name': 'Loan Received', 'desc': 'Loan amount received'},
+        {'name': 'Interest', 'desc': 'Interest from savings or deposits'},
+        {'name': 'Bonus', 'desc': 'Performance or annual bonus'},
+        {'name': 'Freelance', 'desc': 'Freelance project income'},
       ];
       for (final item in incomeData) {
         defaults.add(Category(
@@ -79,75 +68,14 @@ class CategoryProvider with ChangeNotifier {
 
       // === EXPENSE CATEGORIES ===
       final expenseData = <Map<String, String>>[
-        {'name': 'Food & Dining', 'desc': 'All food and dining expenses'},
-        {'name': 'Groceries', 'desc': 'Grocery shopping'},
-        {'name': 'Restaurants', 'desc': 'Restaurant meals'},
-        {'name': 'Coffee/Tea', 'desc': 'Coffee and tea purchases'},
-        {'name': 'Online Food Orders', 'desc': 'Food delivery orders'},
-        {'name': 'Snacks & Fast Food', 'desc': 'Snacks and fast food'},
-        {'name': 'Bakery', 'desc': 'Bakery items'},
-        {'name': 'Transport', 'desc': 'All transport expenses'},
-        {'name': 'Fuel', 'desc': 'Fuel for vehicles'},
-        {'name': 'Public Transport', 'desc': 'Public transport fares'},
-        {'name': 'Train Tickets', 'desc': 'Train ticket bookings'},
-        {'name': 'Car Expenses', 'desc': 'Car maintenance and expenses'},
-        {'name': 'Cab/Taxi Booking', 'desc': 'Cab and taxi bookings'},
-        {'name': 'Auto Rickshaw Booking', 'desc': 'Auto rickshaw fares'},
-        {'name': 'Bus Tickets', 'desc': 'Bus ticket bookings'},
-        {'name': 'Flight Tickets', 'desc': 'Flight ticket bookings'},
-        {'name': 'Utilities', 'desc': 'All utility bills'},
-        {'name': 'Electricity', 'desc': 'Electricity bill'},
-        {'name': 'Gas', 'desc': 'Gas bill'},
-        {'name': 'Water', 'desc': 'Water bill'},
-        {'name': 'Internet', 'desc': 'Internet service bill'},
-        {'name': 'Mobile Recharge', 'desc': 'Mobile phone recharge'},
-        {'name': 'Cable/DTH', 'desc': 'Cable or DTH subscription'},
-        {'name': 'Housing', 'desc': 'All housing expenses'},
-        {'name': 'Rent', 'desc': 'Rent payments'},
-        {'name': 'Maintenance', 'desc': 'Home maintenance'},
-        {'name': 'Repairs', 'desc': 'Home repairs'},
-        {'name': 'Property Tax', 'desc': 'Property tax payments'},
-        {'name': 'Insurance', 'desc': 'All insurance premiums'},
-        {'name': 'Health Insurance', 'desc': 'Health insurance premium'},
-        {'name': 'Life Insurance', 'desc': 'Life insurance premium'},
-        {'name': 'Term Insurance', 'desc': 'Term insurance premium'},
-        {'name': 'Vehicle Insurance', 'desc': 'Vehicle insurance premium'},
-        {'name': 'Property Insurance', 'desc': 'Property insurance premium'},
-        {'name': 'Travel Insurance', 'desc': 'Travel insurance premium'},
-        {'name': 'Accident Insurance', 'desc': 'Accident insurance premium'},
-        {'name': 'Other Insurance', 'desc': 'Other insurance premiums'},
-        {'name': 'Entertainment', 'desc': 'All entertainment expenses'},
-        {'name': 'Movies', 'desc': 'Movie tickets'},
-        {'name': 'Subscriptions', 'desc': 'Subscription services'},
-        {'name': 'Games', 'desc': 'Gaming expenses'},
-        {'name': 'Concerts', 'desc': 'Concert tickets'},
-        {'name': 'Events', 'desc': 'Event tickets'},
-        {'name': 'Sports', 'desc': 'Sports activities'},
-        {'name': 'Memberships', 'desc': 'Membership fees'},
-        {'name': 'Other Entertainment', 'desc': 'Other entertainment'},
-        {'name': 'Education', 'desc': 'All education expenses'},
-        {'name': 'Tuition Fees', 'desc': 'Tuition fees'},
-        {'name': 'Books', 'desc': 'Books and study materials'},
-        {'name': 'Courses', 'desc': 'Online or offline courses'},
-        {'name': 'Stationery', 'desc': 'Stationery and supplies'},
-        {'name': 'Travel', 'desc': 'All travel expenses'},
-        {'name': 'Flights', 'desc': 'Flight bookings'},
-        {'name': 'Hotels', 'desc': 'Hotel bookings'},
-        {'name': 'Tours', 'desc': 'Tour packages'},
-        {'name': 'Visa/Passport Fees', 'desc': 'Visa and passport fees'},
-        {'name': 'Personal Care', 'desc': 'Personal care expenses'},
-        {'name': 'Salon', 'desc': 'Salon services'},
-        {'name': 'Gym', 'desc': 'Gym membership'},
-        {'name': 'Spa', 'desc': 'Spa services'},
-        {'name': 'Cosmetics', 'desc': 'Cosmetics and beauty products'},
-        {'name': 'Miscellaneous', 'desc': 'Miscellaneous expenses'},
-        {'name': 'Gifts', 'desc': 'Gift purchases'},
-        {'name': 'Donations', 'desc': 'Charitable donations'},
-        {'name': 'Pet Care', 'desc': 'Pet care expenses'},
-        {'name': 'Other Miscellaneous', 'desc': 'Other miscellaneous'},
-        {'name': 'Cash Withdrawal', 'desc': 'ATM cash withdrawal'},
-        {'name': 'Debt Repayment', 'desc': 'Debt repayment'},
-        {'name': 'Loan Given', 'desc': 'Money lent to others'},
+        {'name': 'Food', 'desc': 'Food and dining expenses'},
+        {'name': 'Transport', 'desc': 'Transport and travel expenses'},
+        {'name': 'Rent', 'desc': 'Rent and housing expenses'},
+        {'name': 'Utilities', 'desc': 'Utility bills and services'},
+        {'name': 'Entertainment', 'desc': 'Entertainment and leisure'},
+        {'name': 'Shopping', 'desc': 'Shopping and purchases'},
+        {'name': 'Health', 'desc': 'Health and medical expenses'},
+        {'name': 'Education', 'desc': 'Education and learning expenses'},
       ];
       for (final item in expenseData) {
         defaults.add(Category(
@@ -160,18 +88,35 @@ class CategoryProvider with ChangeNotifier {
         ));
       }
 
+      // === TRANSFER CATEGORY (internal) ===
+      defaults.add(Category(
+        id: transferCategoryId,
+        name: 'Transfer',
+        description: 'Internal transfer between accounts',
+        type: CategoryType.expense,
+        icon: 'swap_horiz',
+        color: '#2196F3',
+        isInternal: true,
+      ));
+
+      int inserted = 0;
       for (final category in defaults) {
-        await _categoryDatabase.insertCategory(category);
+        try {
+          await _categoryDatabase.insertCategory(category);
+          inserted++;
+        } catch (e) {
+          debugPrint('[Seed] Failed to insert category "${category.name}": $e');
+        }
       }
 
+      debugPrint('[Seed] Inserted $inserted/${defaults.length} default categories');
       await prefs.setBool(seedKey, true);
       await loadCategories();
-    } catch (_) {
-      // Silent fail — don't block app launch
+    } catch (e) {
+      debugPrint('[Seed] Category seeding error: $e');
     }
   }
 
-  /// Load all categories from database
   Future<void> loadCategories() async {
     _setLoading(true);
     try {
@@ -184,7 +129,6 @@ class CategoryProvider with ChangeNotifier {
     }
   }
 
-  /// Add a new category
   Future<bool> addCategory(Category category) async {
     try {
       await _categoryDatabase.insertCategory(category);
@@ -197,7 +141,6 @@ class CategoryProvider with ChangeNotifier {
     }
   }
 
-  /// Update an existing category
   Future<bool> updateCategory(Category category) async {
     try {
       await _categoryDatabase.updateCategory(category);
@@ -210,7 +153,6 @@ class CategoryProvider with ChangeNotifier {
     }
   }
 
-  /// Delete a category (cannot delete internal categories)
   Future<bool> deleteCategory(String categoryId) async {
     try {
       final category = getCategoryById(categoryId);
@@ -229,7 +171,6 @@ class CategoryProvider with ChangeNotifier {
     }
   }
 
-  /// Get category by ID
   Category? getCategoryById(String id) {
     try {
       return _categories.firstWhere((category) => category.id == id);
@@ -238,7 +179,6 @@ class CategoryProvider with ChangeNotifier {
     }
   }
 
-  /// Get categories by type
   Future<List<Category>> getCategoriesByType(CategoryType type) async {
     try {
       return await _categoryDatabase.getCategoriesByType(type);
@@ -249,7 +189,6 @@ class CategoryProvider with ChangeNotifier {
     }
   }
 
-  /// Get child categories for a parent category
   Future<List<Category>> getChildCategories(String parentId) async {
     try {
       return await _categoryDatabase.getChildCategories(parentId);
@@ -260,7 +199,6 @@ class CategoryProvider with ChangeNotifier {
     }
   }
 
-  /// Get root categories (categories without parent)
   Future<List<Category>> getRootCategories() async {
     try {
       return await _categoryDatabase.getRootCategories();
@@ -271,7 +209,6 @@ class CategoryProvider with ChangeNotifier {
     }
   }
 
-  /// Search categories by name
   Future<List<Category>> searchCategories(String query) async {
     try {
       return await _categoryDatabase.searchCategories(query);
@@ -282,7 +219,6 @@ class CategoryProvider with ChangeNotifier {
     }
   }
 
-  /// Get categories count by type
   Future<int> getCategoriesCountByType(CategoryType type) async {
     try {
       return await _categoryDatabase.getCategoriesCountByType(type);
@@ -293,7 +229,6 @@ class CategoryProvider with ChangeNotifier {
     }
   }
 
-  /// Get total categories count
   Future<int> getCategoriesCount() async {
     try {
       return await _categoryDatabase.getCategoriesCount();
@@ -304,13 +239,11 @@ class CategoryProvider with ChangeNotifier {
     }
   }
 
-  /// Clear error message
   void clearError() {
     _error = null;
     notifyListeners();
   }
 
-  /// Set loading state
   void _setLoading(bool loading) {
     _isLoading = loading;
     notifyListeners();

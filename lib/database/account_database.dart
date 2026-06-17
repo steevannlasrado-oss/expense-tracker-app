@@ -12,7 +12,7 @@ class AccountDatabase {
     return await db.insert(
       DatabaseHelper.tableAccounts,
       account.toMap(),
-      conflictAlgorithm: ConflictAlgorithm.replace,
+      conflictAlgorithm: ConflictAlgorithm.ignore,
     );
   }
 
@@ -23,10 +23,7 @@ class AccountDatabase {
       DatabaseHelper.tableAccounts,
       orderBy: 'name ASC',
     );
-
-    return List.generate(maps.length, (i) {
-      return Account.fromMap(maps[i]);
-    });
+    return List.generate(maps.length, (i) => Account.fromMap(maps[i]));
   }
 
   /// Get account by ID
@@ -38,10 +35,7 @@ class AccountDatabase {
       whereArgs: [id],
       limit: 1,
     );
-
-    if (maps.isNotEmpty) {
-      return Account.fromMap(maps.first);
-    }
+    if (maps.isNotEmpty) return Account.fromMap(maps.first);
     return null;
   }
 
@@ -92,7 +86,6 @@ class AccountDatabase {
     final result = await db.rawQuery(
       'SELECT SUM(balance) as total FROM ${DatabaseHelper.tableAccounts}',
     );
-
     return result.first['total'] as double? ?? 0.0;
   }
 
@@ -105,10 +98,7 @@ class AccountDatabase {
       whereArgs: ['%$query%'],
       orderBy: 'name ASC',
     );
-
-    return List.generate(maps.length, (i) {
-      return Account.fromMap(maps[i]);
-    });
+    return List.generate(maps.length, (i) => Account.fromMap(maps[i]));
   }
 
   /// Get accounts count
@@ -117,7 +107,6 @@ class AccountDatabase {
     final result = await db.rawQuery(
       'SELECT COUNT(*) as count FROM ${DatabaseHelper.tableAccounts}',
     );
-
     return result.first['count'] as int? ?? 0;
   }
 }

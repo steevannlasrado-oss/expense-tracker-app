@@ -5,14 +5,6 @@ import '../database/account_database.dart';
 import '../database/transaction_database.dart';
 
 /// Provider class for managing Account state
-///
-/// Balance logic:
-/// - initialBalance: The base amount set by the user (NEVER auto-modified)
-/// - actualBalance: initialBalance + Sum(Income) - Sum(Expense)
-/// - Total Balance: Sum of all account actual balances
-///
-/// IMPORTANT: Initial balance is ONLY changed by the user explicitly.
-/// Transactions do NOT modify the stored initial balance.
 class AccountProvider with ChangeNotifier {
   final AccountDatabase _accountDatabase = AccountDatabase();
   final TransactionDatabase _transactionDatabase = TransactionDatabase();
@@ -21,28 +13,20 @@ class AccountProvider with ChangeNotifier {
   bool _isLoading = false;
   String? _error;
 
-  /// Get all accounts
   List<Account> get accounts => _accounts;
-
-  /// Get loading state
   bool get isLoading => _isLoading;
-
-  /// Get error message
   String? get error => _error;
 
-  /// Get total initial balance (sum of all initial balances)
   double get totalBalance {
     return _accounts.fold(0.0, (sum, account) => sum + account.initialBalance);
   }
 
-  /// Calculate actual balance for an account (synchronous fallback)
   double calculateActualBalance(String accountId) {
     final account = getAccountById(accountId);
     if (account == null) return 0.0;
     return account.initialBalance;
   }
 
-  /// Calculate actual balance asynchronously
   Future<double> calculateActualBalanceAsync(String accountId) async {
     final account = getAccountById(accountId);
     if (account == null) return 0.0;
@@ -62,12 +46,10 @@ class AccountProvider with ChangeNotifier {
     }
   }
 
-  /// Preview what the balance would be if initial balance is changed
   double previewUpdatedBalance(String accountId, double newInitialBalance) {
     return newInitialBalance;
   }
 
-  /// Preview updated balance asynchronously
   Future<double> previewUpdatedBalanceAsync(String accountId, double newInitialBalance) async {
     try {
       final transactions = await _transactionDatabase.getTransactionsByAccount(accountId);
@@ -85,7 +67,6 @@ class AccountProvider with ChangeNotifier {
     }
   }
 
-  /// Get transaction count asynchronously
   Future<int> getTransactionCountAsync(String accountId) async {
     try {
       final transactions = await _transactionDatabase.getTransactionsByAccount(accountId);
@@ -95,7 +76,6 @@ class AccountProvider with ChangeNotifier {
     }
   }
 
-  /// Get total income for an account
   Future<double> getTotalIncome(String accountId) async {
     try {
       final transactions = await _transactionDatabase.getTransactionsByAccount(accountId);
@@ -112,7 +92,6 @@ class AccountProvider with ChangeNotifier {
     }
   }
 
-  /// Get total expenses for an account
   Future<double> getTotalExpenses(String accountId) async {
     try {
       final transactions = await _transactionDatabase.getTransactionsByAccount(accountId);
@@ -129,7 +108,6 @@ class AccountProvider with ChangeNotifier {
     }
   }
 
-  /// Get total income across ALL accounts
   Future<double> getTotalIncomeAllAccounts() async {
     double total = 0.0;
     for (final account in _accounts) {
@@ -138,7 +116,6 @@ class AccountProvider with ChangeNotifier {
     return total;
   }
 
-  /// Get total expenses across ALL accounts
   Future<double> getTotalExpensesAllAccounts() async {
     double total = 0.0;
     for (final account in _accounts) {
@@ -147,40 +124,51 @@ class AccountProvider with ChangeNotifier {
     return total;
   }
 
-  /// Seed default accounts on first launch. Safe to call multiple times — skips if already seeded.
+  /// Seed default accounts on first launch. Safe to call multiple times.
   Future<void> seedDefaultAccounts() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      const seedKey = 'defaults_seeded_accounts';
-      if (prefs.getBool(seedKey) == true) return;
+      const seedKey = 'defaults_seeded_accounts_v2';
+      if (prefs.getBool(seedKey) == true) {
+        debugPrint('[Seed] Accounts already seeded, skipping');
+        return;
+      }
 
       final existing = await _accountDatabase.getAccountsCount();
       if (existing > 0) {
+        debugPrint('[Seed] Accounts table has $existing rows, marking seeded');
         await prefs.setBool(seedKey, true);
         return;
       }
 
       final defaults = [
+        Account(name: 'Bank', description: 'Primary bank account', icon: 'account_balance', initialBalance: 0.0),
         Account(name: 'Cash', description: 'Physical cash on hand', icon: 'money', initialBalance: 0.0),
-        Account(name: 'Salary Account', description: 'Primary salary account', icon: 'account_balance', initialBalance: 0.0),
-        Account(name: 'Savings Account', description: 'Long-term savings', icon: 'savings', initialBalance: 0.0),
         Account(name: 'Credit Card', description: 'Credit card account', icon: 'credit_card', initialBalance: 0.0),
-        Account(name: 'Digital Wallet', description: 'Digital wallet (Paytm, GPay, etc.)', icon: 'account_balance_wallet', initialBalance: 0.0),
-        Account(name: 'Business Account', description: 'Business transactions', icon: 'business', initialBalance: 0.0),
+        Account(name: 'Salary Account', description: 'Salary deposit account', icon: 'account_balance_wallet', initialBalance: 0.0),
+        Account(name: 'Wallet', description: 'Digital wallet', icon: 'account_balance_wallet', initialBalance: 0.0),
+        Account(name: 'Paytm', description: 'Paytm wallet', icon: 'smartphone', initialBalance: 0.0),
+        Account(name: 'Google Pay', description: 'Google Pay account', icon: 'smartphone', initialBalance: 0.0),
       ];
 
+      int inserted = 0;
       for (final account in defaults) {
-        await _accountDatabase.insertAccount(account);
+        try {
+          await _accountDatabase.insertAccount(account);
+          inserted++;
+        } catch (e) {
+          debugPrint('[Seed] Failed to insert account "${account.name}": $e');
+        }
       }
 
+      debugPrint('[Seed] Inserted $inserted/${defaults.length} default accounts');
       await prefs.setBool(seedKey, true);
       await loadAccounts();
-    } catch (_) {
-      // Silent fail — don't block app launch
+    } catch (e) {
+      debugPrint('[Seed] Account seeding error: $e');
     }
   }
 
-  /// Load all accounts from database
   Future<void> loadAccounts() async {
     _setLoading(true);
     try {
@@ -193,7 +181,6 @@ class AccountProvider with ChangeNotifier {
     }
   }
 
-  /// Add a new account
   Future<bool> addAccount(Account account) async {
     try {
       await _accountDatabase.insertAccount(account);
@@ -206,7 +193,6 @@ class AccountProvider with ChangeNotifier {
     }
   }
 
-  /// Update an existing account
   Future<bool> updateAccount(Account account) async {
     try {
       await _accountDatabase.updateAccount(account);
@@ -219,7 +205,6 @@ class AccountProvider with ChangeNotifier {
     }
   }
 
-  /// Delete an account
   Future<bool> deleteAccount(String accountId) async {
     try {
       final txCount = await getTransactionCountAsync(accountId);
@@ -238,7 +223,6 @@ class AccountProvider with ChangeNotifier {
     }
   }
 
-  /// Get account by ID
   Account? getAccountById(String id) {
     try {
       return _accounts.firstWhere((account) => account.id == id);
@@ -247,7 +231,6 @@ class AccountProvider with ChangeNotifier {
     }
   }
 
-  /// Update account balance
   Future<bool> updateAccountBalance(String accountId, double newBalance) async {
     try {
       await _accountDatabase.updateAccountBalance(accountId, newBalance);
@@ -260,7 +243,6 @@ class AccountProvider with ChangeNotifier {
     }
   }
 
-  /// Search accounts by name
   Future<List<Account>> searchAccounts(String query) async {
     try {
       return await _accountDatabase.searchAccounts(query);
@@ -271,7 +253,6 @@ class AccountProvider with ChangeNotifier {
     }
   }
 
-  /// Get accounts count
   Future<int> getAccountsCount() async {
     try {
       return await _accountDatabase.getAccountsCount();
@@ -282,13 +263,11 @@ class AccountProvider with ChangeNotifier {
     }
   }
 
-  /// Clear error message
   void clearError() {
     _error = null;
     notifyListeners();
   }
 
-  /// Set loading state
   void _setLoading(bool loading) {
     _isLoading = loading;
     notifyListeners();
