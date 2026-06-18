@@ -550,31 +550,80 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                 }).toList(),
               ),
             const SizedBox(height: 12),
-            Row(children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: _pickImageFromCamera,
-                  icon: const Icon(Icons.camera_alt),
-                  label: const Text('Camera'),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: _pickImageFromCamera,
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
+                      children: [
+                        const Icon(Icons.camera_alt, size: 20),
+                        const SizedBox(width: 6),
+                        Text(
+                          'Camera',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, height: 1.2),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: _pickImageFromGallery,
-                  icon: const Icon(Icons.photo_library),
-                  label: const Text('Gallery'),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: _pickImageFromGallery,
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
+                      children: [
+                        const Icon(Icons.photo_library, size: 20),
+                        const SizedBox(width: 6),
+                        Text(
+                          'Gallery',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, height: 1.2),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: _pickPdfFile,
-                  icon: const Icon(Icons.picture_as_pdf),
-                  label: const Text('PDF'),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: _pickPdfFile,
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
+                      children: [
+                        const Icon(Icons.picture_as_pdf, size: 20),
+                        const SizedBox(width: 6),
+                        Text(
+                          'PDF',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, height: 1.2),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
-              ),
-            ]),
+              ],
+            ),
           ],
         ),
       ),
@@ -735,7 +784,6 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
       );
 
       if (result.success) {
-        // FIX: Save attachments for Transfer using debit transaction ID
         final transferDebitId = result.debitTransaction?.id;
         if (transferDebitId != null && _attachments.isNotEmpty) {
           await _saveAttachmentsToDb(transferDebitId);
@@ -770,7 +818,6 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
       final success = await transactionProvider.addTransaction(transaction);
 
       if (success) {
-        // Save attachments for Expense/Income
         if (_attachments.isNotEmpty) {
           await _saveAttachmentsToDb(transaction.id);
         }
