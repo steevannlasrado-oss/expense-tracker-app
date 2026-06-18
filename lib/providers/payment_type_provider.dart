@@ -95,10 +95,6 @@ class PaymentTypeProvider with ChangeNotifier {
     }
   }
 
-  Future<bool> deletePaymentType(String paymentTypeId) async {
-    return deletePaymentTypeSafely(paymentTypeId);
-  }
-
   PaymentType? getPaymentTypeById(String id) {
     try { return _paymentTypes.firstWhere((pt) => pt.id == id); }
     catch (e) { return null; }

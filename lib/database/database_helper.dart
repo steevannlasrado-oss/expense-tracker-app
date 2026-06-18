@@ -280,8 +280,6 @@ class DatabaseHelper {
 
     await db.execute('CREATE INDEX idx_models_name ON $tableModels (name)');
 
-    // Insert default data
-    await _insertDefaultData(db);
   }
 
   /// Handle database upgrades
@@ -448,111 +446,6 @@ class DatabaseHelper {
     }
   }
 
-  /// Insert default data
-  Future<void> _insertDefaultData(Database db) async {
-    // Default accounts
-    await db.insert(tableAccounts, {
-      'id': 'default_cash',
-      'name': 'Cash',
-      'description': 'Physical cash wallet',
-      'icon': 'account_balance_wallet',
-      'balance': 0.0,
-      'created_at': DateTime.now().millisecondsSinceEpoch,
-      'updated_at': DateTime.now().millisecondsSinceEpoch,
-    });
-
-    await db.insert(tableAccounts, {
-      'id': 'default_bank',
-      'name': 'Bank Account',
-      'description': 'Primary bank account',
-      'icon': 'account_balance',
-      'balance': 0.0,
-      'created_at': DateTime.now().millisecondsSinceEpoch,
-      'updated_at': DateTime.now().millisecondsSinceEpoch,
-    });
-
-    // Default categories
-    await db.insert(tableCategories, {
-      'id': 'default_food',
-      'name': 'Food & Dining',
-      'description': 'Restaurants, groceries, and food expenses',
-      'type': 'expense',
-      'icon': 'restaurant',
-      'color': '#FF5722',
-      'parent_id': null,
-      'is_internal': 0,
-      'created_at': DateTime.now().millisecondsSinceEpoch,
-      'updated_at': DateTime.now().millisecondsSinceEpoch,
-    });
-
-    await db.insert(tableCategories, {
-      'id': 'default_transport',
-      'name': 'Transportation',
-      'description': 'Public transport, fuel, and vehicle expenses',
-      'type': 'expense',
-      'icon': 'directions_car',
-      'color': '#2196F3',
-      'parent_id': null,
-      'is_internal': 0,
-      'created_at': DateTime.now().millisecondsSinceEpoch,
-      'updated_at': DateTime.now().millisecondsSinceEpoch,
-    });
-
-    await db.insert(tableCategories, {
-      'id': 'default_salary',
-      'name': 'Salary',
-      'description': 'Monthly salary and wages',
-      'type': 'income',
-      'icon': 'work',
-      'color': '#4CAF50',
-      'parent_id': null,
-      'is_internal': 0,
-      'created_at': DateTime.now().millisecondsSinceEpoch,
-      'updated_at': DateTime.now().millisecondsSinceEpoch,
-    });
-
-    // Internal Transfer category
-    await db.insert(tableCategories, {
-      'id': transferCategoryId,
-      'name': 'Transfer',
-      'description': 'Internal category for transfers between accounts',
-      'type': 'expense',
-      'icon': 'swap_horiz',
-      'color': '#2196F3',
-      'parent_id': null,
-      'is_internal': 1,
-      'created_at': DateTime.now().millisecondsSinceEpoch,
-      'updated_at': DateTime.now().millisecondsSinceEpoch,
-    });
-
-    // Default payment types
-    await db.insert(tablePaymentTypes, {
-      'id': 'default_cash_payment',
-      'name': 'Cash',
-      'description': 'Payment made with physical cash',
-      'icon': 'money',
-      'created_at': DateTime.now().millisecondsSinceEpoch,
-      'updated_at': DateTime.now().millisecondsSinceEpoch,
-    });
-
-    await db.insert(tablePaymentTypes, {
-      'id': 'default_card_payment',
-      'name': 'Card',
-      'description': 'Payment made with debit or credit card',
-      'icon': 'credit_card',
-      'created_at': DateTime.now().millisecondsSinceEpoch,
-      'updated_at': DateTime.now().millisecondsSinceEpoch,
-    });
-
-    await db.insert(tablePaymentTypes, {
-      'id': 'default_upi_payment',
-      'name': 'UPI',
-      'description': 'Payment made through UPI',
-      'icon': 'smartphone',
-      'created_at': DateTime.now().millisecondsSinceEpoch,
-      'updated_at': DateTime.now().millisecondsSinceEpoch,
-    });
-  }
 
   /// Close database connection
   Future<void> close() async {

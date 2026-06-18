@@ -300,7 +300,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
             prefixIcon: Icon(Icons.account_balance_wallet),
           ),
           items: accountProvider.accounts
-              .map((a) => DropdownMenuItem(value: a.id, child: Text(a.name)))
+              .map((a) => DropdownMenuItem(initialValue: a.id, child: Text(a.name)))
               .toList(),
           onChanged: (v) => setState(() => _fromAccountId = v),
           validator: (v) => v == null ? 'Please select source account' : null,
@@ -329,7 +329,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
             prefixIcon: Icon(Icons.account_balance),
           ),
           items: accountProvider.accounts
-              .map((a) => DropdownMenuItem(value: a.id, child: Text(a.name)))
+              .map((a) => DropdownMenuItem(initialValue: a.id, child: Text(a.name)))
               .toList(),
           onChanged: (v) => setState(() => _toAccountId = v),
           validator: (v) => v == null ? 'Please select destination account' : null,
@@ -348,7 +348,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
             prefixIcon: Icon(Icons.account_balance_wallet),
           ),
           items: accountProvider.accounts
-              .map((a) => DropdownMenuItem(value: a.id, child: Text(a.name)))
+              .map((a) => DropdownMenuItem(initialValue: a.id, child: Text(a.name)))
               .toList(),
           onChanged: (v) => setState(() => _selectedAccountId = v),
           validator: (v) => v == null ? 'Please select an account' : null,
@@ -372,7 +372,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
             prefixIcon: Icon(Icons.category),
           ),
           items: categories.map((category) {
-            return DropdownMenuItem(value: category.id, child: Text(category.name));
+            return DropdownMenuItem(initialValue: category.id, child: Text(category.name));
           }).toList(),
           onChanged: (value) => setState(() => _selectedCategoryId = value),
           validator: (value) => value == null ? 'Please select a category' : null,
@@ -391,7 +391,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
             prefixIcon: Icon(Icons.payment),
           ),
           items: paymentTypeProvider.paymentTypes.map((paymentType) {
-            return DropdownMenuItem(value: paymentType.id, child: Text(paymentType.name));
+            return DropdownMenuItem(initialValue: paymentType.id, child: Text(paymentType.name));
           }).toList(),
           onChanged: (value) => setState(() => _selectedPaymentTypeId = value),
           validator: (value) => value == null ? 'Please select a payment method' : null,
@@ -406,7 +406,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
         final events = eventProvider.events;
         final items = <DropdownMenuItem<String>>[
           const DropdownMenuItem<String>(
-            value: null,
+            initialValue: null,
             child: Row(children: [
               Icon(Icons.event_busy, size: 20),
               SizedBox(width: 8),
@@ -416,7 +416,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
         ];
         for (final event in events) {
           items.add(DropdownMenuItem<String>(
-            value: event.id,
+            initialValue: event.id,
             child: Row(children: [
               const Icon(Icons.event, size: 20),
               const SizedBox(width: 8),
