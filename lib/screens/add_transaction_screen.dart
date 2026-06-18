@@ -294,13 +294,13 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
           );
         }
         return DropdownButtonFormField<String>(
-          initialValue: _fromAccountId,
+          value: _fromAccountId,
           decoration: const InputDecoration(
             labelText: 'From Account',
             prefixIcon: Icon(Icons.account_balance_wallet),
           ),
           items: accountProvider.accounts
-              .map((a) => DropdownMenuItem(initialValue: a.id, child: Text(a.name)))
+              .map((a) => DropdownMenuItem<String>(value: a.id, child: Text(a.name)))
               .toList(),
           onChanged: (v) => setState(() => _fromAccountId = v),
           validator: (v) => v == null ? 'Please select source account' : null,
@@ -323,13 +323,13 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
           );
         }
         return DropdownButtonFormField<String>(
-          initialValue: _toAccountId,
+          value: _toAccountId,
           decoration: const InputDecoration(
             labelText: 'To Account',
             prefixIcon: Icon(Icons.account_balance),
           ),
           items: accountProvider.accounts
-              .map((a) => DropdownMenuItem(initialValue: a.id, child: Text(a.name)))
+              .map((a) => DropdownMenuItem<String>(value: a.id, child: Text(a.name)))
               .toList(),
           onChanged: (v) => setState(() => _toAccountId = v),
           validator: (v) => v == null ? 'Please select destination account' : null,
@@ -342,13 +342,13 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     return Consumer<AccountProvider>(
       builder: (context, accountProvider, child) {
         return DropdownButtonFormField<String>(
-          initialValue: _selectedAccountId,
+          value: _selectedAccountId,
           decoration: const InputDecoration(
             labelText: 'Account',
             prefixIcon: Icon(Icons.account_balance_wallet),
           ),
           items: accountProvider.accounts
-              .map((a) => DropdownMenuItem(initialValue: a.id, child: Text(a.name)))
+              .map((a) => DropdownMenuItem<String>(value: a.id, child: Text(a.name)))
               .toList(),
           onChanged: (v) => setState(() => _selectedAccountId = v),
           validator: (v) => v == null ? 'Please select an account' : null,
@@ -366,13 +366,13 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
             : categoryProvider.incomeCategories;
 
         return DropdownButtonFormField<String>(
-          initialValue: _selectedCategoryId,
+          value: _selectedCategoryId,
           decoration: const InputDecoration(
             labelText: 'Category',
             prefixIcon: Icon(Icons.category),
           ),
           items: categories.map((category) {
-            return DropdownMenuItem(initialValue: category.id, child: Text(category.name));
+            return DropdownMenuItem<String>(value: category.id, child: Text(category.name));
           }).toList(),
           onChanged: (value) => setState(() => _selectedCategoryId = value),
           validator: (value) => value == null ? 'Please select a category' : null,
@@ -385,13 +385,13 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     return Consumer<PaymentTypeProvider>(
       builder: (context, paymentTypeProvider, child) {
         return DropdownButtonFormField<String>(
-          initialValue: _selectedPaymentTypeId,
+          value: _selectedPaymentTypeId,
           decoration: const InputDecoration(
             labelText: 'Payment Method',
             prefixIcon: Icon(Icons.payment),
           ),
           items: paymentTypeProvider.paymentTypes.map((paymentType) {
-            return DropdownMenuItem(initialValue: paymentType.id, child: Text(paymentType.name));
+            return DropdownMenuItem<String>(value: paymentType.id, child: Text(paymentType.name));
           }).toList(),
           onChanged: (value) => setState(() => _selectedPaymentTypeId = value),
           validator: (value) => value == null ? 'Please select a payment method' : null,
@@ -406,7 +406,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
         final events = eventProvider.events;
         final items = <DropdownMenuItem<String>>[
           const DropdownMenuItem<String>(
-            initialValue: null,
+            value: null,
             child: Row(children: [
               Icon(Icons.event_busy, size: 20),
               SizedBox(width: 8),
@@ -416,7 +416,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
         ];
         for (final event in events) {
           items.add(DropdownMenuItem<String>(
-            initialValue: event.id,
+            value: event.id,
             child: Row(children: [
               const Icon(Icons.event, size: 20),
               const SizedBox(width: 8),
@@ -436,7 +436,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
           ));
         }
         return DropdownButtonFormField<String>(
-          initialValue: _selectedEventId,
+          value: _selectedEventId,
           decoration: const InputDecoration(
             labelText: 'Event (Optional)',
             prefixIcon: Icon(Icons.event_note),
