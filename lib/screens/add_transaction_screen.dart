@@ -570,7 +570,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                         Text(
                           'Camera',
                           textAlign: TextAlign.center,
-                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, height: 1.2),
+                          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500, height: 1.2),
                         ),
                       ],
                     ),
@@ -593,7 +593,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                         Text(
                           'Gallery',
                           textAlign: TextAlign.center,
-                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, height: 1.2),
+                          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500, height: 1.2),
                         ),
                       ],
                     ),
@@ -616,7 +616,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                         Text(
                           'PDF',
                           textAlign: TextAlign.center,
-                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, height: 1.2),
+                          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500, height: 1.2),
                         ),
                       ],
                     ),
