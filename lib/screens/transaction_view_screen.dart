@@ -98,7 +98,7 @@ class _TransactionViewScreenState extends State<TransactionViewScreen> {
               );
             }
 
-            final category = categoryProvider.categories
+            final category = categoryProvider.allCategories
                 .where((c) => c.id == transaction.categoryId)
                 .firstOrNull;
             final account = accountProvider.accounts
