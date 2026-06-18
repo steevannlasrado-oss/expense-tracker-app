@@ -418,7 +418,7 @@ class _ChartsScreenState extends State<ChartsScreen> {
       context,
       listen: false,
     );
-    final categories = categoryProvider.categories;
+    final categories = categoryProvider.allCategories;
 
     showDialog(
       context: context,
@@ -762,7 +762,7 @@ class _ChartsScreenState extends State<ChartsScreen> {
             context,
             listen: false,
           );
-          final category = categoryProvider.categories
+          final category = categoryProvider.allCategories
               .where((c) => c.id == chartProvider.categoryId)
               .firstOrNull;
           chips.add(
@@ -1010,7 +1010,7 @@ class _ChartsScreenState extends State<ChartsScreen> {
                   expensesByCategory[t.categoryId] =
                       (expensesByCategory[t.categoryId] ?? 0) + t.amount;
                 }
-                final categories = categoryProvider.categories;
+                final categories = categoryProvider.allCategories;
 
                 if (expensesByCategory.isEmpty) {
                   return _buildEmptyState('No expense data to display');
