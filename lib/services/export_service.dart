@@ -1,4 +1,4 @@
-import 'dart:io';
+﻿import 'dart:io';
 import 'package:csv/csv.dart';
 import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
@@ -10,6 +10,8 @@ import '../models/transaction.dart';
 import '../models/account.dart';
 import '../models/category.dart';
 import '../models/payment_type.dart';
+import '../models/event.dart';
+import '../models/place.dart';
 
 /// Service for exporting transactions to CSV and PDF formats
 class ExportService {
@@ -73,6 +75,8 @@ class ExportService {
     required Map<String, Category> categories,
     required Map<String, Account> accounts,
     required Map<String, PaymentType> paymentTypes,
+    required Map<String, Event> events,
+    required Map<String, Place> places,
     String? accountFilter,
     DateTime? startDate,
     DateTime? endDate,
@@ -100,6 +104,8 @@ class ExportService {
         'Category',
         'Account',
         'Payment Method',
+        'Event',
+        'Place',
         'Notes',
       ]);
 
@@ -107,6 +113,8 @@ class ExportService {
         final categoryName = categories[t.categoryId]?.name ?? 'Unknown';
         final accountName = accounts[t.accountId]?.name ?? 'Unknown';
         final paymentName = paymentTypes[t.paymentTypeId]?.name ?? 'Unknown';
+        final eventName = t.eventId != null ? (events[t.eventId]?.name ?? '') : '';
+        final placeName = t.placeId != null ? (places[t.placeId]?.name ?? '') : '';
 
         rows.add([
           DateFormat('yyyy-MM-dd HH:mm').format(t.date),
@@ -116,6 +124,8 @@ class ExportService {
           categoryName,
           accountName,
           paymentName,
+          eventName,
+          placeName,
           t.notes ?? '',
         ]);
       }
@@ -164,6 +174,8 @@ class ExportService {
     required Map<String, Category> categories,
     required Map<String, Account> accounts,
     required Map<String, PaymentType> paymentTypes,
+    required Map<String, Event> events,
+    required Map<String, Place> places,
     String? accountFilter,
     DateTime? startDate,
     DateTime? endDate,
@@ -270,7 +282,9 @@ class ExportService {
                   3: const pw.FlexColumnWidth(1.5),
                   4: const pw.FlexColumnWidth(2),
                   5: const pw.FlexColumnWidth(2),
-                  6: const pw.FlexColumnWidth(2),
+                  6: const pw.FlexColumnWidth(1.5),
+                  7: const pw.FlexColumnWidth(2),
+                  8: const pw.FlexColumnWidth(2),
                 },
                 children: [
                   pw.TableRow(
@@ -285,6 +299,8 @@ class ExportService {
                       _buildTableHeader('Category'),
                       _buildTableHeader('Account'),
                       _buildTableHeader('Payment'),
+                      _buildTableHeader('Event'),
+                      _buildTableHeader('Place'),
                     ],
                   ),
                   ...transactions.map((t) {
@@ -294,6 +310,8 @@ class ExportService {
                         accounts[t.accountId]?.name ?? 'Unknown';
                     final paymentName =
                         paymentTypes[t.paymentTypeId]?.name ?? 'Unknown';
+                    final eventName = t.eventId != null ? (events[t.eventId]?.name ?? '') : '';
+                    final placeName = t.placeId != null ? (places[t.placeId]?.name ?? '') : '';
                     final sign = t.isExpense ? '-' : '';
                     final amountStr = t.amount.toStringAsFixed(2);
                     return pw.TableRow(
@@ -305,6 +323,8 @@ class ExportService {
                         _buildTableCell(categoryName),
                         _buildTableCell(accountName),
                         _buildTableCell(paymentName),
+                        _buildTableCell(eventName),
+                        _buildTableCell(placeName),
                       ],
                     );
                   }),

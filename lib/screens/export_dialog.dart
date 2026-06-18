@@ -6,10 +6,14 @@ import 'package:share_plus/share_plus.dart';
 import '../models/account.dart';
 import '../models/category.dart';
 import '../models/payment_type.dart';
+import '../models/event.dart';
+import '../models/place.dart';
 import '../providers/transaction_provider.dart';
 import '../providers/account_provider.dart';
 import '../providers/category_provider.dart';
 import '../providers/payment_type_provider.dart';
+import '../providers/event_provider.dart';
+import '../providers/place_provider.dart';
 import '../services/export_service.dart';
 
 /// Dialog for exporting transactions to CSV or PDF
@@ -25,6 +29,8 @@ class _ExportDialogState extends State<ExportDialog> {
   DateTime? _startDate;
   DateTime? _endDate;
   String? _accountId;
+  String? _eventId;
+  String? _placeId;
   bool _isExporting = false;
   String? _error;
 
@@ -338,12 +344,22 @@ class _ExportDialogState extends State<ExportDialog> {
         context,
         listen: false,
       );
+      final eventProvider = Provider.of<EventProvider>(
+        context,
+        listen: false,
+      );
+      final placeProvider = Provider.of<PlaceProvider>(
+        context,
+        listen: false,
+      );
 
       // Get filtered transactions
       final transactions = await transactionProvider.getFilteredTransactions(
         startDate: _startDate,
         endDate: _endDate,
         accountId: _accountId,
+        eventId: _eventId,
+        placeId: _placeId,
         limit: 10000, // Large limit for export
       );
 
@@ -368,6 +384,14 @@ class _ExportDialogState extends State<ExportDialog> {
       for (final p in paymentTypeProvider.paymentTypes) {
         paymentTypes[p.id] = p;
       }
+      final events = <String, Event>{};
+      for (final e in eventProvider.events) {
+        events[e.id] = e;
+      }
+      final places = <String, Place>{};
+      for (final p in placeProvider.places) {
+        places[p.id] = p;
+      }
 
       // Export
       final File? file;
@@ -377,6 +401,8 @@ class _ExportDialogState extends State<ExportDialog> {
           categories: categories,
           accounts: accounts,
           paymentTypes: paymentTypes,
+          events: events,
+          places: places,
           accountFilter: _accountId,
           startDate: _startDate,
           endDate: _endDate,
@@ -387,6 +413,8 @@ class _ExportDialogState extends State<ExportDialog> {
           categories: categories,
           accounts: accounts,
           paymentTypes: paymentTypes,
+          events: events,
+          places: places,
           accountFilter: _accountId,
           startDate: _startDate,
           endDate: _endDate,

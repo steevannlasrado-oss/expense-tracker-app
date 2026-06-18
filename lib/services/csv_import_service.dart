@@ -6,10 +6,14 @@ import '../database/transaction_database.dart';
 import '../database/category_database.dart';
 import '../database/account_database.dart';
 import '../database/payment_type_database.dart';
+import '../database/event_database.dart';
+import '../database/place_database.dart';
 import '../models/transaction.dart';
 import '../models/category.dart';
 import '../models/account.dart';
 import '../models/payment_type.dart';
+import '../models/event.dart';
+import '../models/place.dart';
 
 /// Result of a CSV import operation
 class CsvImportResult {
@@ -22,6 +26,8 @@ class CsvImportResult {
   final List<String> createdCategories;
   final List<String> createdAccounts;
   final List<String> createdPaymentTypes;
+  final List<String> createdEvents;
+  final List<String> createdPlaces;
 
   CsvImportResult({
     required this.totalRows,
@@ -33,12 +39,16 @@ class CsvImportResult {
     required this.createdCategories,
     required this.createdAccounts,
     required this.createdPaymentTypes,
+    required this.createdEvents,
+    required this.createdPlaces,
   });
 
   bool get hasErrors => errors > 0;
   bool get hasNewCategories => createdCategories.isNotEmpty;
   bool get hasNewAccounts => createdAccounts.isNotEmpty;
   bool get hasNewPaymentTypes => createdPaymentTypes.isNotEmpty;
+  bool get hasNewEvents => createdEvents.isNotEmpty;
+  bool get hasNewPlaces => createdPlaces.isNotEmpty;
 }
 
 /// Service for importing transactions from CSV files
@@ -51,11 +61,15 @@ class CsvImportService {
   final CategoryDatabase _categoryDb = CategoryDatabase();
   final AccountDatabase _accountDb = AccountDatabase();
   final PaymentTypeDatabase _paymentTypeDb = PaymentTypeDatabase();
+  final EventDatabase _eventDb = EventDatabase();
+  final PlaceDatabase _placeDb = PlaceDatabase();
 
   // Track "Imported" entries across rows to avoid duplicates
   String? _importedCategoryId;
   String? _importedAccountId;
   String? _importedPaymentTypeId;
+  final Map<String, String> _importedEventNames = {};
+  final Map<String, String> _importedPlaceNames = {};
 
   static const List<String> expectedHeaders = [
     'Date',
@@ -65,6 +79,8 @@ class CsvImportService {
     'Category',
     'Account',
     'Payment Method',
+    'Event',
+    'Place',
     'Notes',
   ];
 
@@ -91,12 +107,16 @@ class CsvImportService {
     final existingCategories = await _categoryDb.getAllCategories();
     final existingAccounts = await _accountDb.getAllAccounts();
     final existingPaymentTypes = await _paymentTypeDb.getAllPaymentTypes();
+    final existingEvents = await _eventDb.getAllEvents();
+    final existingPlaces = await _placeDb.getAll();
     final existingTransactions = await _transactionDb.getAllTransactions();
 
     // Reset cached "Imported" IDs for this import session
     _importedCategoryId = null;
     _importedAccountId = null;
     _importedPaymentTypeId = null;
+    _importedEventNames.clear();
+    _importedPlaceNames.clear();
 
     int imported = 0;
     int skipped = 0;
@@ -106,6 +126,8 @@ class CsvImportService {
     final createdCategories = <String>[];
     final createdAccounts = <String>[];
     final createdPaymentTypes = <String>[];
+    final createdEvents = <String>[];
+    final createdPlaces = <String>[];
 
     for (int i = 1; i < rows.length; i++) {
       final row = rows[i];
@@ -145,6 +167,56 @@ class CsvImportService {
           createdPaymentTypes,
         );
 
+        // Resolve or create event
+        String? eventId;
+        final eventName = (rowData['Event'] ?? '').trim();
+        if (eventName.isNotEmpty) {
+          if (_importedEventNames.containsKey(eventName)) {
+            eventId = _importedEventNames[eventName];
+          } else {
+            final existingEvent = existingEvents.where(
+              (e) => e.name.toLowerCase() == eventName.toLowerCase(),
+            ).firstOrNull;
+            if (existingEvent != null) {
+              eventId = existingEvent.id;
+            } else {
+              final newEvent = Event(
+                name: eventName,
+                startDate: DateTime.now(),
+                endDate: DateTime.now(),
+              );
+              await _eventDb.insertEvent(newEvent);
+              existingEvents.add(newEvent);
+              eventId = newEvent.id;
+              createdEvents.add(eventName);
+            }
+            _importedEventNames[eventName] = eventId;
+          }
+        }
+
+        // Resolve or create place
+        String? placeId;
+        final placeName = (rowData['Place'] ?? '').trim();
+        if (placeName.isNotEmpty) {
+          if (_importedPlaceNames.containsKey(placeName)) {
+            placeId = _importedPlaceNames[placeName];
+          } else {
+            final existingPlace = existingPlaces.where(
+              (p) => p.name.toLowerCase() == placeName.toLowerCase(),
+            ).firstOrNull;
+            if (existingPlace != null) {
+              placeId = existingPlace.id;
+            } else {
+              final newPlace = Place(name: placeName);
+              await _placeDb.insert(newPlace);
+              existingPlaces.add(newPlace);
+              placeId = newPlace.id;
+              createdPlaces.add(placeName);
+            }
+            _importedPlaceNames[placeName] = placeId;
+          }
+        }
+
         final amountStr =
             rowData['Amount']?.replaceAll(RegExp(r'[^0-9.\-]'), '') ?? '0';
         final amount = double.tryParse(amountStr);
@@ -170,6 +242,8 @@ class CsvImportService {
           categoryId: categoryId,
           accountId: accountId,
           paymentTypeId: paymentTypeId,
+          eventId: eventId,
+          placeId: placeId,
           date: date,
           notes: rowData['Notes']?.trim().isEmpty == true
               ? null
@@ -195,6 +269,8 @@ class CsvImportService {
       createdCategories: createdCategories,
       createdAccounts: createdAccounts,
       createdPaymentTypes: createdPaymentTypes,
+      createdEvents: createdEvents,
+      createdPlaces: createdPlaces,
     );
   }
 
