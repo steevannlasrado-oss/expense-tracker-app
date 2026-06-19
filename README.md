@@ -2,6 +2,39 @@
 
 Offline-first personal expense tracker built with Flutter. No cloud, no tracking, no ads. Your financial data stays on your device.
 
+## Screenshots
+
+![Home Screen](ScreenShot/Screenshot%202026-06-19%20005436.png)
+
+![Transaction List](ScreenShot/Screenshot%202026-06-19%20005521.png)
+
+![Add Transaction](ScreenShot/Screenshot%202026-06-19%20005623.png)
+
+![Charts](ScreenShot/Screenshot%202026-06-19%20005735.png)
+
+![Settings](ScreenShot/Screenshot%202026-06-19%20005841.png)
+
+## Download
+
+Get the latest release from [GitHub Releases](https://github.com/steevannlasrado-oss/expense-tracker-app/releases).
+
+**APK Variants (choose one for your device):**
+
+| APK | Architecture | Size | Device |
+|-----|-------------|------|--------|
+| `app-arm64-v8a-release.apk` | arm64-v8a | ~25 MB | Most modern phones (2018+) |
+| `app-armeabi-v7a-release.apk` | armeabi-v7a | ~20 MB | Older 32-bit phones |
+| `app-x86_64-release.apk` | x86_64 | ~25 MB | Emulators, some tablets |
+
+**How to check your device architecture:**
+- Go to Settings → About Phone → check processor/CPU info
+- Or use an app like "Droid Hardware Info"
+- Most phones made after 2018 use **arm64-v8a**
+
+**App Bundle (AAB):** `app-release.aab` — for Google Play Store submission.
+
+> Previous single APK was ~81 MB. Split APKs are ~20-25 MB each — **70% smaller** download.
+
 ## Features
 
 - **100% Offline** — All data stored locally on your device. No internet required.
@@ -52,8 +85,8 @@ flutter pub get
 # Run the app
 flutter run
 
-# Build release APK
-flutter build apk --release
+# Build release APK (split by architecture for smaller size)
+flutter build apk --release --split-per-abi
 ```
 
 ## Project Structure
