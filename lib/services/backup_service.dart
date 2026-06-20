@@ -190,24 +190,6 @@ class BackupService {
     }
   }
 
-  /// Create a JSON-only backup (fallback if ZIP fails)
-  Future<File> createJsonBackup({String? title, String? notes}) async {
-    try {
-      final backupDir = await getBackupDirectory();
-      final timestamp = DateTime.now().toIso8601String().replaceAll(':', '-').substring(0, 19);
-      final fileName = 'expense_tracker_backup_$timestamp.json';
-      final backupFile = File(p.join(backupDir.path, fileName));
-
-      final backupModel = await _gatherAllData(title: title, notes: notes);
-      final jsonData = const JsonEncoder.withIndent('  ').convert(backupModel.toMap());
-
-      await backupFile.writeAsString(jsonData);
-      return backupFile;
-    } catch (e) {
-      rethrow;
-    }
-  }
-
   /// Gather all data from all databases into a typed BackupModel
   Future<BackupModel> _gatherAllData({String? title, String? notes}) async {
     final accounts = await _accountDb.getAllAccounts();
@@ -253,7 +235,6 @@ class BackupService {
       exportedAt: DateTime.now().toIso8601String(),
       title: title,
       notes: notes,
-      deviceInfo: Platform.operatingSystem,
       recordCounts: recordCounts,
       accounts: accounts.map((a) => a.toMap()).toList(),
       categories: categories.map((c) => c.toMap()).toList(),
@@ -713,3 +694,4 @@ class BackupInfo {
     return '${(sizeBytes / (1024 * 1024)).toStringAsFixed(1)} MB';
   }
 }
+

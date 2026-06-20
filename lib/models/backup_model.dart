@@ -5,7 +5,6 @@ class BackupModel {
   final String exportedAt;
   final String? title;
   final String? notes;
-  final String? deviceInfo;
   final Map<String, int> recordCounts;
   final List<Map<String, dynamic>> accounts;
   final List<Map<String, dynamic>> categories;
@@ -26,7 +25,6 @@ class BackupModel {
     required this.exportedAt,
     this.title,
     this.notes,
-    this.deviceInfo,
     this.recordCounts = const {},
     this.accounts = const [],
     this.categories = const [],
@@ -49,7 +47,6 @@ class BackupModel {
       exportedAt: data['exportedAt'] as String? ?? DateTime.now().toIso8601String(),
       title: data['title'] as String?,
       notes: data['notes'] as String?,
-      deviceInfo: data['deviceInfo'] as String?,
       recordCounts: Map<String, int>.from(data['recordCounts'] as Map? ?? {}),
       accounts: _castList(data['accounts']),
       categories: _castList(data['categories']),
@@ -73,7 +70,6 @@ class BackupModel {
       'exportedAt': exportedAt,
       if (title != null) 'title': title,
       if (notes != null) 'notes': notes,
-      if (deviceInfo != null) 'deviceInfo': deviceInfo,
       'recordCounts': recordCounts,
       'accounts': accounts,
       'categories': categories,

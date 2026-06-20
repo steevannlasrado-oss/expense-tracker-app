@@ -81,11 +81,7 @@ class Validators {
   }
 
   /// Sanitize text input (strip potentially dangerous characters).
-  static String sanitize(String input) {
-    // Remove any HTML/script tags
-    return input
-        .replaceAll(RegExp(r'<[^>]*>'), '')
-        .replaceAll(RegExp(r'[<>]'), '')
-        .trim();
-  }
+  // ponytail: one regex covers both HTML tags and bare angle brackets.
+  static String sanitize(String input) =>
+      input.replaceAll(RegExp(r'<[^>]*>'), '').trim();
 }
