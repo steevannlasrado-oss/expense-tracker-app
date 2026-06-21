@@ -82,7 +82,7 @@ class _RecurringTransactionsScreenState
             itemCount: items.length,
             itemBuilder: (context, index) {
               final rt = items[index];
-              final category = categoryProvider.categories
+              final category = categoryProvider.allCategories
                   .where((c) => c.id == rt.categoryId)
                   .firstOrNull;
               return _RecurringCard(

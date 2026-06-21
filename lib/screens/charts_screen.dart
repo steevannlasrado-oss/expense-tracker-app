@@ -1,3 +1,4 @@
+// ignore_for_file: prefer_const_constructors, prefer_const_literals_to_create_immutables
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
@@ -374,32 +375,29 @@ class _ChartsScreenState extends State<ChartsScreen> {
         title: const Text('Filter by Account'),
         content: SizedBox(
           width: double.maxFinite,
-          child: ListView.builder(
-            shrinkWrap: true,
-            itemCount: accounts.length + 1,
-            itemBuilder: (context, index) {
-              if (index == 0) {
-                return RadioListTile<String?>(
-                  title: const Text('All Accounts'),
-                  value: null,
-                  groupValue: chartProvider.accountId,
-                  onChanged: (v) {
-                    chartProvider.setAccount(v);
-                    Navigator.pop(context);
-                  },
-                );
-              }
-              final account = accounts[index - 1];
-              return RadioListTile<String?>(
-                title: Text(account.name),
-                value: account.id,
-                groupValue: chartProvider.accountId,
-                onChanged: (v) {
-                  chartProvider.setAccount(v);
-                  Navigator.pop(context);
-                },
-              );
+          child: RadioGroup<String?>(
+            groupValue: chartProvider.accountId,
+            onChanged: (v) {
+              chartProvider.setAccount(v);
+              Navigator.pop(context);
             },
+            child: ListView.builder(
+              shrinkWrap: true,
+              itemCount: accounts.length + 1,
+              itemBuilder: (context, index) {
+                if (index == 0) {
+                  return RadioListTile<String?>(
+                    title: const Text('All Accounts'),
+                    value: null,
+                  );
+                }
+                final account = accounts[index - 1];
+                return RadioListTile<String?>(
+                  title: Text(account.name),
+                  value: account.id,
+                );
+              },
+            ),
           ),
         ),
         actions: [
@@ -418,7 +416,7 @@ class _ChartsScreenState extends State<ChartsScreen> {
       context,
       listen: false,
     );
-    final categories = categoryProvider.categories;
+    final categories = categoryProvider.allCategories;
 
     showDialog(
       context: context,
@@ -426,32 +424,29 @@ class _ChartsScreenState extends State<ChartsScreen> {
         title: const Text('Filter by Category'),
         content: SizedBox(
           width: double.maxFinite,
-          child: ListView.builder(
-            shrinkWrap: true,
-            itemCount: categories.length + 1,
-            itemBuilder: (context, index) {
-              if (index == 0) {
-                return RadioListTile<String?>(
-                  title: const Text('All Categories'),
-                  value: null,
-                  groupValue: chartProvider.categoryId,
-                  onChanged: (v) {
-                    chartProvider.setCategory(v);
-                    Navigator.pop(context);
-                  },
-                );
-              }
-              final cat = categories[index - 1];
-              return RadioListTile<String?>(
-                title: Text(cat.name),
-                value: cat.id,
-                groupValue: chartProvider.categoryId,
-                onChanged: (v) {
-                  chartProvider.setCategory(v);
-                  Navigator.pop(context);
-                },
-              );
+          child: RadioGroup<String?>(
+            groupValue: chartProvider.categoryId,
+            onChanged: (v) {
+              chartProvider.setCategory(v);
+              Navigator.pop(context);
             },
+            child: ListView.builder(
+              shrinkWrap: true,
+              itemCount: categories.length + 1,
+              itemBuilder: (context, index) {
+                if (index == 0) {
+                  return RadioListTile<String?>(
+                    title: const Text('All Categories'),
+                    value: null,
+                  );
+                }
+                final cat = categories[index - 1];
+                return RadioListTile<String?>(
+                  title: Text(cat.name),
+                  value: cat.id,
+                );
+              },
+            ),
           ),
         ),
         actions: [
@@ -475,33 +470,30 @@ class _ChartsScreenState extends State<ChartsScreen> {
         title: const Text('Filter by Event'),
         content: SizedBox(
           width: double.maxFinite,
-          child: ListView.builder(
-            shrinkWrap: true,
-            itemCount: events.length + 1,
-            itemBuilder: (context, index) {
-              if (index == 0) {
-                return RadioListTile<String?>(
-                  title: const Text('All Events'),
-                  value: null,
-                  groupValue: chartProvider.eventId,
-                  onChanged: (v) {
-                    chartProvider.setEvent(v);
-                    Navigator.pop(context);
-                  },
-                );
-              }
-              final event = events[index - 1];
-              return RadioListTile<String?>(
-                title: Text(event.name),
-                subtitle: Text(event.dateRangeString),
-                value: event.id,
-                groupValue: chartProvider.eventId,
-                onChanged: (v) {
-                  chartProvider.setEvent(v);
-                  Navigator.pop(context);
-                },
-              );
+          child: RadioGroup<String?>(
+            groupValue: chartProvider.eventId,
+            onChanged: (v) {
+              chartProvider.setEvent(v);
+              Navigator.pop(context);
             },
+            child: ListView.builder(
+              shrinkWrap: true,
+              itemCount: events.length + 1,
+              itemBuilder: (context, index) {
+                if (index == 0) {
+                  return RadioListTile<String?>(
+                    title: const Text('All Events'),
+                    value: null,
+                  );
+                }
+                final event = events[index - 1];
+                return RadioListTile<String?>(
+                  title: Text(event.name),
+                  subtitle: Text(event.dateRangeString),
+                  value: event.id,
+                );
+              },
+            ),
           ),
         ),
         actions: [
@@ -525,32 +517,29 @@ class _ChartsScreenState extends State<ChartsScreen> {
         title: const Text('Filter by Place'),
         content: SizedBox(
           width: double.maxFinite,
-          child: ListView.builder(
-            shrinkWrap: true,
-            itemCount: places.length + 1,
-            itemBuilder: (context, index) {
-              if (index == 0) {
-                return RadioListTile<String?>(
-                  title: const Text('All Places'),
-                  value: null,
-                  groupValue: chartProvider.placeId,
-                  onChanged: (v) {
-                    chartProvider.setPlace(v);
-                    Navigator.pop(context);
-                  },
-                );
-              }
-              final place = places[index - 1];
-              return RadioListTile<String?>(
-                title: Text(place.name),
-                value: place.id,
-                groupValue: chartProvider.placeId,
-                onChanged: (v) {
-                  chartProvider.setPlace(v);
-                  Navigator.pop(context);
-                },
-              );
+          child: RadioGroup<String?>(
+            groupValue: chartProvider.placeId,
+            onChanged: (v) {
+              chartProvider.setPlace(v);
+              Navigator.pop(context);
             },
+            child: ListView.builder(
+              shrinkWrap: true,
+              itemCount: places.length + 1,
+              itemBuilder: (context, index) {
+                if (index == 0) {
+                  return RadioListTile<String?>(
+                    title: const Text('All Places'),
+                    value: null,
+                  );
+                }
+                final place = places[index - 1];
+                return RadioListTile<String?>(
+                  title: Text(place.name),
+                  value: place.id,
+                );
+              },
+            ),
           ),
         ),
         actions: [
@@ -574,32 +563,29 @@ class _ChartsScreenState extends State<ChartsScreen> {
         title: const Text('Filter by Payment Method'),
         content: SizedBox(
           width: double.maxFinite,
-          child: ListView.builder(
-            shrinkWrap: true,
-            itemCount: paymentTypes.length + 1,
-            itemBuilder: (context, index) {
-              if (index == 0) {
-                return RadioListTile<String?>(
-                  title: const Text('All Payment Methods'),
-                  value: null,
-                  groupValue: chartProvider.paymentTypeId,
-                  onChanged: (v) {
-                    chartProvider.setPaymentType(v);
-                    Navigator.pop(context);
-                  },
-                );
-              }
-              final pt = paymentTypes[index - 1];
-              return RadioListTile<String?>(
-                title: Text(pt.name),
-                value: pt.id,
-                groupValue: chartProvider.paymentTypeId,
-                onChanged: (v) {
-                  chartProvider.setPaymentType(v);
-                  Navigator.pop(context);
-                },
-              );
+          child: RadioGroup<String?>(
+            groupValue: chartProvider.paymentTypeId,
+            onChanged: (v) {
+              chartProvider.setPaymentType(v);
+              Navigator.pop(context);
             },
+            child: ListView.builder(
+              shrinkWrap: true,
+              itemCount: paymentTypes.length + 1,
+              itemBuilder: (context, index) {
+                if (index == 0) {
+                  return RadioListTile<String?>(
+                    title: const Text('All Payment Methods'),
+                    value: null,
+                  );
+                }
+                final pt = paymentTypes[index - 1];
+                return RadioListTile<String?>(
+                  title: Text(pt.name),
+                  value: pt.id,
+                );
+              },
+            ),
           ),
         ),
         actions: [
@@ -619,37 +605,29 @@ class _ChartsScreenState extends State<ChartsScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Filter by Transaction Type'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            RadioListTile<bool?>(
-              title: const Text('All Types'),
-              value: null,
-              groupValue: chartProvider.isExpense,
-              onChanged: (v) {
-                chartProvider.setTransactionType(v);
-                Navigator.pop(context);
-              },
-            ),
-            RadioListTile<bool?>(
-              title: const Text('Expenses Only'),
-              value: true,
-              groupValue: chartProvider.isExpense,
-              onChanged: (v) {
-                chartProvider.setTransactionType(v);
-                Navigator.pop(context);
-              },
-            ),
-            RadioListTile<bool?>(
-              title: const Text('Income Only'),
-              value: false,
-              groupValue: chartProvider.isExpense,
-              onChanged: (v) {
-                chartProvider.setTransactionType(v);
-                Navigator.pop(context);
-              },
-            ),
-          ],
+        content: RadioGroup<bool?>(
+          groupValue: chartProvider.isExpense,
+          onChanged: (v) {
+            chartProvider.setTransactionType(v);
+            Navigator.pop(context);
+          },
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              RadioListTile<bool?>(
+                title: const Text('All Types'),
+                value: null,
+              ),
+              RadioListTile<bool?>(
+                title: const Text('Expenses Only'),
+                value: true,
+              ),
+              RadioListTile<bool?>(
+                title: const Text('Income Only'),
+                value: false,
+              ),
+            ],
+          ),
         ),
         actions: [
           TextButton(
@@ -675,33 +653,30 @@ class _ChartsScreenState extends State<ChartsScreen> {
         title: const Text('Filter by Currency'),
         content: SizedBox(
           width: double.maxFinite,
-          child: ListView.builder(
-            shrinkWrap: true,
-            itemCount: currencies.length + 1,
-            itemBuilder: (context, index) {
-              if (index == 0) {
-                return RadioListTile<String?>(
-                  title: const Text('All Currencies'),
-                  value: null,
-                  groupValue: chartProvider.currencyCode,
-                  onChanged: (v) {
-                    chartProvider.setCurrency(v);
-                    Navigator.pop(context);
-                  },
-                );
-              }
-              final currency = currencies[index - 1];
-              return RadioListTile<String?>(
-                title: Text('${currency.name} (${currency.isoCode})'),
-                subtitle: Text(currency.symbol),
-                value: currency.isoCode,
-                groupValue: chartProvider.currencyCode,
-                onChanged: (v) {
-                  chartProvider.setCurrency(v);
-                  Navigator.pop(context);
-                },
-              );
+          child: RadioGroup<String?>(
+            groupValue: chartProvider.currencyCode,
+            onChanged: (v) {
+              chartProvider.setCurrency(v);
+              Navigator.pop(context);
             },
+            child: ListView.builder(
+              shrinkWrap: true,
+              itemCount: currencies.length + 1,
+              itemBuilder: (context, index) {
+                if (index == 0) {
+                  return RadioListTile<String?>(
+                    title: const Text('All Currencies'),
+                    value: null,
+                  );
+                }
+                final currency = currencies[index - 1];
+                return RadioListTile<String?>(
+                  title: Text('${currency.name} (${currency.isoCode})'),
+                  subtitle: Text(currency.symbol),
+                  value: currency.isoCode,
+                );
+              },
+            ),
           ),
         ),
         actions: [
@@ -762,7 +737,7 @@ class _ChartsScreenState extends State<ChartsScreen> {
             context,
             listen: false,
           );
-          final category = categoryProvider.categories
+          final category = categoryProvider.allCategories
               .where((c) => c.id == chartProvider.categoryId)
               .firstOrNull;
           chips.add(
@@ -1010,7 +985,7 @@ class _ChartsScreenState extends State<ChartsScreen> {
                   expensesByCategory[t.categoryId] =
                       (expensesByCategory[t.categoryId] ?? 0) + t.amount;
                 }
-                final categories = categoryProvider.categories;
+                final categories = categoryProvider.allCategories;
 
                 if (expensesByCategory.isEmpty) {
                   return _buildEmptyState('No expense data to display');

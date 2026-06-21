@@ -1,5 +1,6 @@
 import 'package:uuid/uuid.dart';
 import '../models/transaction.dart';
+import '../models/category.dart';
 import '../database/transaction_database.dart';
 
 /// Service for creating transfer transactions between accounts.
@@ -48,8 +49,8 @@ class TransferService {
     final transferId = const Uuid().v4();
     final now = DateTime.now();
 
-    // Default category and payment type if not provided
-    final effectiveCategoryId = categoryId ?? '';
+    // Always use transfer category for transfers
+    const effectiveCategoryId = transferCategoryId;
     final effectivePaymentTypeId = paymentTypeId ?? '';
 
     // Create debit transaction (from account)
@@ -170,7 +171,7 @@ class TransferService {
     }
 
     final now = DateTime.now();
-    final effectiveCategoryId = categoryId ?? '';
+    const effectiveCategoryId = transferCategoryId;
     final effectivePaymentTypeId = paymentTypeId ?? '';
 
     // Get the existing transactions to preserve transferId

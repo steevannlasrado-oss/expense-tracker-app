@@ -6,6 +6,7 @@ import '../models/transaction.dart';
 import '../providers/event_provider.dart';
 import '../providers/transaction_provider.dart';
 import '../providers/currency_provider.dart';
+import '../widgets/event_form_dialog.dart';
 
 /// Screen showing event details with summary and linked transactions
 class EventDetailScreen extends StatefulWidget {
@@ -269,7 +270,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
   void _editEvent(BuildContext context, Event event) {
     showDialog(
       context: context,
-      builder: (context) => _EventEditDialog(event: event),
+      builder: (context) => EventFormDialog(event: event),
     ).then((_) => _loadEventData());
   }
 
@@ -430,178 +431,5 @@ class _TransactionCard extends StatelessWidget {
         ),
       ),
     );
-  }
-}
-
-class _EventEditDialog extends StatefulWidget {
-  final Event event;
-
-  const _EventEditDialog({required this.event});
-
-  @override
-  State<_EventEditDialog> createState() => _EventEditDialogState();
-}
-
-class _EventEditDialogState extends State<_EventEditDialog> {
-  final _formKey = GlobalKey<FormState>();
-  late final TextEditingController _nameController;
-  late final TextEditingController _noteController;
-  late DateTime _startDate;
-  late DateTime _endDate;
-
-  @override
-  void initState() {
-    super.initState();
-    _nameController = TextEditingController(text: widget.event.name);
-    _noteController = TextEditingController(text: widget.event.note ?? '');
-    _startDate = widget.event.startDate;
-    _endDate = widget.event.endDate;
-  }
-
-  @override
-  void dispose() {
-    _nameController.dispose();
-    _noteController.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('Edit Event'),
-      content: Form(
-        key: _formKey,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextFormField(
-                controller: _nameController,
-                decoration: const InputDecoration(
-                  labelText: 'Event Name *',
-                  prefixIcon: Icon(Icons.event),
-                ),
-                validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return 'Event name is required';
-                  }
-                  return null;
-                },
-              ),
-              const SizedBox(height: 16),
-              InkWell(
-                onTap: _selectStartDate,
-                child: InputDecorator(
-                  decoration: const InputDecoration(
-                    labelText: 'Start Date',
-                    prefixIcon: Icon(Icons.calendar_today),
-                  ),
-                  child: Text(DateFormat('MMM dd, yyyy').format(_startDate)),
-                ),
-              ),
-              const SizedBox(height: 16),
-              InkWell(
-                onTap: _selectEndDate,
-                child: InputDecorator(
-                  decoration: InputDecoration(
-                    labelText: 'End Date',
-                    prefixIcon: const Icon(Icons.calendar_today),
-                    errorText: _startDate.isAfter(_endDate)
-                        ? 'End date must be after start date'
-                        : null,
-                  ),
-                  child: Text(DateFormat('MMM dd, yyyy').format(_endDate)),
-                ),
-              ),
-              const SizedBox(height: 16),
-              TextFormField(
-                controller: _noteController,
-                decoration: const InputDecoration(
-                  labelText: 'Note (Optional)',
-                  prefixIcon: Icon(Icons.note),
-                ),
-                maxLines: 2,
-              ),
-            ],
-          ),
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
-        ),
-        ElevatedButton(onPressed: _save, child: const Text('Save')),
-      ],
-    );
-  }
-
-  Future<void> _selectStartDate() async {
-    final date = await showDatePicker(
-      context: context,
-      initialDate: _startDate,
-      firstDate: DateTime(2020),
-      lastDate: DateTime.now().add(const Duration(days: 365 * 2)),
-    );
-    if (date != null) {
-      setState(() {
-        _startDate = date;
-        if (_endDate.isBefore(_startDate)) {
-          _endDate = _startDate.add(const Duration(days: 1));
-        }
-      });
-    }
-  }
-
-  Future<void> _selectEndDate() async {
-    final date = await showDatePicker(
-      context: context,
-      initialDate: _endDate.isBefore(_startDate) ? _startDate : _endDate,
-      firstDate: _startDate,
-      lastDate: DateTime.now().add(const Duration(days: 365 * 2)),
-    );
-    if (date != null) {
-      setState(() {
-        _endDate = date;
-      });
-    }
-  }
-
-  Future<void> _save() async {
-    if (!_formKey.currentState!.validate()) return;
-    if (_startDate.isAfter(_endDate)) {
-      setState(() {});
-      return;
-    }
-
-    final eventProvider = Provider.of<EventProvider>(context, listen: false);
-    final success = await eventProvider.editEvent(
-      id: widget.event.id,
-      name: _nameController.text.trim(),
-      startDate: _startDate,
-      endDate: _endDate,
-      note: _noteController.text.trim().isEmpty
-          ? null
-          : _noteController.text.trim(),
-    );
-
-    if (mounted) {
-      if (success) {
-        Navigator.pop(context);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Event updated successfully'),
-            backgroundColor: Colors.green,
-          ),
-        );
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(eventProvider.error ?? 'Failed to update event'),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
-    }
   }
 }

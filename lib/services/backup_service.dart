@@ -15,6 +15,8 @@ import '../database/place_database.dart';
 import '../database/currency_database.dart';
 import '../database/database_helper.dart';
 import '../database/attachment_database.dart';
+import '../database/event_database.dart';
+import '../database/model_database.dart';
 import '../models/account.dart';
 import '../models/category.dart';
 import '../models/payment_type.dart';
@@ -24,13 +26,69 @@ import '../models/recurring_transaction.dart';
 import '../models/place.dart';
 import '../models/currency.dart';
 import '../models/attachment.dart';
+import '../models/event.dart';
+import '../models/model.dart';
+import '../models/backup_model.dart';
+
+/// Result of a restore operation with detailed per-item results.
+class RestoreResult {
+  final bool success;
+  final int accountsRestored;
+  final int categoriesRestored;
+  final int paymentTypesRestored;
+  final int eventsRestored;
+  final int placesRestored;
+  final int currenciesRestored;
+  final int transactionsRestored;
+  final int budgetsRestored;
+  final int recurringRestored;
+  final int modelsRestored;
+  final int attachmentsRestored;
+  final int attachmentFilesRestored;
+  final List<String> errors;
+  final List<String> warnings;
+
+  RestoreResult({
+    required this.success,
+    this.accountsRestored = 0,
+    this.categoriesRestored = 0,
+    this.paymentTypesRestored = 0,
+    this.eventsRestored = 0,
+    this.placesRestored = 0,
+    this.currenciesRestored = 0,
+    this.transactionsRestored = 0,
+    this.budgetsRestored = 0,
+    this.recurringRestored = 0,
+    this.modelsRestored = 0,
+    this.attachmentsRestored = 0,
+    this.attachmentFilesRestored = 0,
+    this.errors = const [],
+    this.warnings = const [],
+  });
+
+  int get totalRestored =>
+      accountsRestored +
+      categoriesRestored +
+      paymentTypesRestored +
+      eventsRestored +
+      placesRestored +
+      currenciesRestored +
+      transactionsRestored +
+      budgetsRestored +
+      recurringRestored +
+      modelsRestored +
+      attachmentsRestored;
+
+  bool get hasErrors => errors.isNotEmpty;
+  bool get hasWarnings => warnings.isNotEmpty;
+}
 
 /// Service for creating and restoring backups of all app data.
 ///
 /// Backup format: ZIP file containing:
-/// - data.json (all records as JSON)
+/// - data.json (all records as JSON with metadata)
 /// - expense_tracker.db (raw SQLite database)
-/// - attachments/ (image files)
+/// - attachments/ (image and file attachments)
 ///
 /// File naming: expense_tracker_backup_YYYY-MM-DD_HH-MM.zip
 class BackupService {
@@ -39,7 +97,7 @@ class BackupService {
   BackupService._internal();
 
   static const String _dbName = 'expense_tracker.db';
-  static const int _schemaVersion = 6;
+  static const int _schemaVersion = 7;
 
   final TransactionDatabase _transactionDb = TransactionDatabase();
   final AccountDatabase _accountDb = AccountDatabase();
@@ -49,14 +107,14 @@ class BackupService {
   final RecurringTransactionDatabase _recurringDb = RecurringTransactionDatabase();
   final PlaceDatabase _placeDb = PlaceDatabase();
   final CurrencyDatabase _currencyDb = CurrencyDatabase();
+  final EventDatabase _eventDb = EventDatabase();
+  final ModelDatabase _modelDb = ModelDatabase();
 
-  /// Request storage permission — delegates to shared PermissionService.
   Future<bool> _requestStoragePermission() async {
     return await PermissionService.requestStoragePermission();
   }
 
-  /// Get the backup directory (app documents/backups/)
-  Future<Directory> _getBackupDirectory() async {
+  Future<Directory> _getDefaultBackupDirectory() async {
     final publicDir = Directory('/storage/emulated/0/Documents/ExpenseTracker');
     final backupDir = Directory(p.join(publicDir.path, 'backups'));
     if (!await backupDir.exists()) {
@@ -65,13 +123,11 @@ class BackupService {
     return backupDir;
   }
 
-  /// Get the database file
   Future<File> _getDatabaseFile() async {
     final appDir = await getApplicationDocumentsDirectory();
     return File(p.join(appDir.path, _dbName));
   }
 
-  /// Get the attachments directory
   Future<Directory?> _getAttachmentsDirectory() async {
     final appDir = await getApplicationDocumentsDirectory();
     final attachmentsDir = Directory(p.join(appDir.path, 'attachments'));
@@ -82,7 +138,11 @@ class BackupService {
   }
 
   /// Create a full backup of all app data.
-  Future<File> createBackup({int keepCount = 5}) async {
+  Future<File> createBackup({
+    int keepCount = 5,
+    String? title,
+    String? notes,
+  }) async {
     try {
       final hasPermission = await _requestStoragePermission();
       if (!hasPermission) {
@@ -94,11 +154,14 @@ class BackupService {
       final fileName = 'expense_tracker_backup_$timestamp.zip';
       final backupFile = File(p.join(backupDir.path, fileName));
 
-      final backupData = await _gatherAllData();
+      final backupModel = await _gatherAllData(
+        title: title,
+        notes: notes,
+      );
 
       final archive = Archive();
 
-      final jsonData = jsonEncode(backupData);
+      final jsonData = jsonEncode(backupModel.toMap());
       final jsonBytes = utf8.encode(jsonData);
       archive.addFile(ArchiveFile('data.json', jsonBytes.length, jsonBytes));
 
@@ -127,34 +190,18 @@ class BackupService {
     }
   }
 
-  /// Create a JSON-only backup (fallback if ZIP fails)
-  Future<File> createJsonBackup() async {
-    try {
-      final backupDir = await _getBackupDirectory();
-      final timestamp = DateTime.now().toIso8601String().replaceAll(':', '-').substring(0, 19);
-      final fileName = 'expense_tracker_backup_$timestamp.json';
-      final backupFile = File(p.join(backupDir.path, fileName));
-
-      final backupData = await _gatherAllData();
-      final jsonData = const JsonEncoder.withIndent('  ').convert(backupData);
-
-      await backupFile.writeAsString(jsonData);
-      return backupFile;
-    } catch (e) {
-      rethrow;
-    }
-  }
-
-  /// Gather all data from all databases into a single map
-  Future<Map<String, dynamic>> _gatherAllData() async {
+  /// Gather all data from all databases into a typed BackupModel
+  Future<BackupModel> _gatherAllData({String? title, String? notes}) async {
     final accounts = await _accountDb.getAllAccounts();
     final categories = await _categoryDb.getAllCategories();
     final paymentTypes = await _paymentTypeDb.getAllPaymentTypes();
+    final events = await _eventDb.getAllEvents();
+    final places = await _placeDb.getAll();
+    final currencies = await _currencyDb.getAll();
     final transactions = await _transactionDb.getAllTransactions();
     final budgets = await _budgetDb.getAllBudgets();
     final recurringTransactions = await _recurringDb.getAll();
-    final places = await _placeDb.getAll();
-    final currencies = await _currencyDb.getAll();
+    final models = await _modelDb.getModels();
     final attachmentDb = AttachmentDatabase();
     final attachments = await attachmentDb.getAllAttachments();
 
@@ -168,40 +215,63 @@ class BackupService {
       }
     }
 
-    return {
-      'version': _schemaVersion,
-      'exportedAt': DateTime.now().toIso8601String(),
-      'appVersion': '1.0.0',
-      'accounts': accounts.map((a) => a.toMap()).toList(),
-      'categories': categories.map((c) => c.toMap()).toList(),
-      'paymentTypes': paymentTypes.map((pt) => pt.toMap()).toList(),
-      'transactions': transactions.map((t) => t.toMap()).toList(),
-      'budgets': budgets.map((b) => b.toMap()).toList(),
-      'recurringTransactions': recurringTransactions.map((r) => r.toMap()).toList(),
-      'places': places.map((pl) => pl.toMap()).toList(),
-      'currencies': currencies.map((c) => c.toMap()).toList(),
-      'attachments': attachments.map((a) => a.toMap()).toList(),
-      'attachmentFiles': attachmentPaths,
+    final recordCounts = <String, int>{
+      'accounts': accounts.length,
+      'categories': categories.length,
+      'paymentTypes': paymentTypes.length,
+      'events': events.length,
+      'places': places.length,
+      'currencies': currencies.length,
+      'transactions': transactions.length,
+      'budgets': budgets.length,
+      'recurringTransactions': recurringTransactions.length,
+      'models': models.length,
+      'attachments': attachments.length,
     };
+
+    return BackupModel(
+      version: _schemaVersion,
+      appVersion: '1.0.0',
+      exportedAt: DateTime.now().toIso8601String(),
+      title: title,
+      notes: notes,
+      recordCounts: recordCounts,
+      accounts: accounts.map((a) => a.toMap()).toList(),
+      categories: categories.map((c) => c.toMap()).toList(),
+      paymentTypes: paymentTypes.map((pt) => pt.toMap()).toList(),
+      events: events.map((e) => e.toMap()).toList(),
+      places: places.map((pl) => pl.toMap()).toList(),
+      currencies: currencies.map((c) => c.toMap()).toList(),
+      transactions: transactions.map((t) => t.toMap()).toList(),
+      budgets: budgets.map((b) => b.toMap()).toList(),
+      recurringTransactions: recurringTransactions.map((r) => r.toMap()).toList(),
+      models: models.map((m) => m.toMap()).toList(),
+      attachments: attachments.map((a) => a.toMap()).toList(),
+      attachmentFiles: attachmentPaths,
+    );
   }
 
   /// Add attachment files to the ZIP archive
   Future<void> _addAttachmentsToArchive(Archive archive, Directory attachmentsDir) async {
     await for (final entity in attachmentsDir.list()) {
       if (entity is File) {
-        final bytes = await entity.readAsBytes();
-        final relativePath = p.join('attachments', p.basename(entity.path));
-        archive.addFile(ArchiveFile(relativePath, bytes.length, bytes));
+        try {
+          final bytes = await entity.readAsBytes();
+          final relativePath = p.join('attachments', p.basename(entity.path));
+          archive.addFile(ArchiveFile(relativePath, bytes.length, bytes));
+        } catch (_) {
+          // Skip files that can't be read
+        }
       }
     }
   }
 
   /// Restore data from a backup file.
-  Future<bool> restoreBackup(String filePath) async {
+  Future<RestoreResult> restoreBackup(String filePath) async {
     try {
       final file = File(filePath);
       if (!await file.exists()) {
-        throw Exception('Backup file not found');
+        throw Exception('Backup file not found: $filePath');
       }
 
       final extension = p.extension(filePath).toLowerCase();
@@ -214,39 +284,94 @@ class BackupService {
         throw Exception('Unsupported backup format: $extension');
       }
     } catch (e) {
-      rethrow;
+      return RestoreResult(
+        success: false,
+        errors: ['Restore failed: ${e.toString()}'],
+      );
     }
   }
 
   /// Restore from a ZIP backup file
-  Future<bool> _restoreFromZip(File zipFile) async {
-    final bytes = await zipFile.readAsBytes();
-    final archive = ZipDecoder().decodeBytes(bytes);
+  Future<RestoreResult> _restoreFromZip(File zipFile) async {
+    try {
+      final bytes = await zipFile.readAsBytes();
+      final archive = ZipDecoder().decodeBytes(bytes);
 
-    final dataFile = archive.findFile('data.json');
-    if (dataFile == null) {
-      throw Exception('Invalid backup: data.json not found in archive');
+      final dataFile = archive.findFile('data.json');
+      if (dataFile == null) {
+        return RestoreResult(
+          success: false,
+          errors: ['Invalid backup: data.json not found in archive'],
+        );
+      }
+
+      final jsonString = utf8.decode(dataFile.content as List<int>);
+      final backupData = jsonDecode(jsonString) as Map<String, dynamic>;
+      final backupModel = BackupModel.fromMap(backupData);
+
+      _validateBackupData(backupData);
+
+      final result = await _restoreDataToDatabases(backupModel);
+      final filesRestored = await _restoreAttachmentsFromArchive(archive);
+
+      return RestoreResult(
+        success: true,
+        accountsRestored: result.accountsRestored,
+        categoriesRestored: result.categoriesRestored,
+        paymentTypesRestored: result.paymentTypesRestored,
+        eventsRestored: result.eventsRestored,
+        placesRestored: result.placesRestored,
+        currenciesRestored: result.currenciesRestored,
+        transactionsRestored: result.transactionsRestored,
+        budgetsRestored: result.budgetsRestored,
+        recurringRestored: result.recurringRestored,
+        modelsRestored: result.modelsRestored,
+        attachmentsRestored: result.attachmentsRestored,
+        attachmentFilesRestored: filesRestored,
+        errors: result.errors,
+        warnings: result.warnings,
+      );
+    } catch (e) {
+      return RestoreResult(
+        success: false,
+        errors: ['ZIP restore failed: ${e.toString()}'],
+      );
     }
-
-    final jsonString = utf8.decode(dataFile.content as List<int>);
-    final backupData = jsonDecode(jsonString) as Map<String, dynamic>;
-
-    _validateBackupData(backupData);
-    await _restoreDataToDatabases(backupData);
-    await _restoreAttachmentsFromArchive(archive);
-
-    return true;
   }
 
   /// Restore from a JSON backup file
-  Future<bool> _restoreFromJson(File jsonFile) async {
-    final jsonString = await jsonFile.readAsString();
-    final backupData = jsonDecode(jsonString) as Map<String, dynamic>;
+  Future<RestoreResult> _restoreFromJson(File jsonFile) async {
+    try {
+      final jsonString = await jsonFile.readAsString();
+      final backupData = jsonDecode(jsonString) as Map<String, dynamic>;
+      final backupModel = BackupModel.fromMap(backupData);
 
-    _validateBackupData(backupData);
-    await _restoreDataToDatabases(backupData);
+      _validateBackupData(backupData);
 
-    return true;
+      final result = await _restoreDataToDatabases(backupModel);
+
+      return RestoreResult(
+        success: true,
+        accountsRestored: result.accountsRestored,
+        categoriesRestored: result.categoriesRestored,
+        paymentTypesRestored: result.paymentTypesRestored,
+        eventsRestored: result.eventsRestored,
+        placesRestored: result.placesRestored,
+        currenciesRestored: result.currenciesRestored,
+        transactionsRestored: result.transactionsRestored,
+        budgetsRestored: result.budgetsRestored,
+        recurringRestored: result.recurringRestored,
+        modelsRestored: result.modelsRestored,
+        attachmentsRestored: result.attachmentsRestored,
+        errors: result.errors,
+        warnings: result.warnings,
+      );
+    } catch (e) {
+      return RestoreResult(
+        success: false,
+        errors: ['JSON restore failed: ${e.toString()}'],
+      );
+    }
   }
 
   /// Validate backup data format and version
@@ -272,113 +397,210 @@ class BackupService {
   Future<void> _clearAllData() async {
     final dbHelper = DatabaseHelper();
     final db = await dbHelper.database;
-    // Delete in order to respect foreign key constraints
+    // Delete in reverse dependency order
     await db.delete(DatabaseHelper.tableAttachments);
     await db.delete(DatabaseHelper.tableTransactions);
-    await db.delete(DatabaseHelper.tableBudgets);
     await db.delete(DatabaseHelper.tableRecurringTransactions);
+    await db.delete(DatabaseHelper.tableBudgets);
+    await db.delete(DatabaseHelper.tableModels);
     await db.delete(DatabaseHelper.tableEvents);
     await db.delete(DatabaseHelper.tablePlaces);
     await db.delete(DatabaseHelper.tableCurrencies);
-    await db.delete(DatabaseHelper.tableAccounts);
-    await db.delete(DatabaseHelper.tableCategories);
     await db.delete(DatabaseHelper.tablePaymentTypes);
+    await db.delete(DatabaseHelper.tableCategories);
+    await db.delete(DatabaseHelper.tableAccounts);
   }
 
-  /// Restore data from backup map to all databases.
-  Future<void> _restoreDataToDatabases(Map<String, dynamic> data) async {
+  /// Restore data from BackupModel to all databases in correct dependency order:
+  /// Accounts → Categories → PaymentTypes → Events → Places → Currencies → Transactions → Budgets → Recurring → Attachments
+  Future<RestoreResult> _restoreDataToDatabases(BackupModel backup) async {
+    final errors = <String>[];
+    final warnings = <String>[];
+
     await _clearAllData();
 
-    final accounts = data['accounts'] as List<dynamic>? ?? [];
-    for (final accountData in accounts) {
+    int accountsRestored = 0;
+    int categoriesRestored = 0;
+    int paymentTypesRestored = 0;
+    int eventsRestored = 0;
+    int placesRestored = 0;
+    int currenciesRestored = 0;
+    int transactionsRestored = 0;
+    int budgetsRestored = 0;
+    int recurringRestored = 0;
+    int modelsRestored = 0;
+    int attachmentsRestored = 0;
+
+    // 1. Accounts (no dependencies)
+    for (final data in backup.accounts) {
       try {
-        final account = Account.fromMap(accountData as Map<String, dynamic>);
+        final account = Account.fromMap(data);
         await _accountDb.insertAccount(account);
-      } catch (_) {}
+        accountsRestored++;
+      } catch (e) {
+        errors.add('Account "${data['name'] ?? data['id']}": ${e.toString()}');
+      }
     }
 
-    final categories = data['categories'] as List<dynamic>? ?? [];
-    for (final categoryData in categories) {
+    // 2. Categories (may reference parent categories)
+    for (final data in backup.categories) {
       try {
-        final category = Category.fromMap(categoryData as Map<String, dynamic>);
+        final category = Category.fromMap(data);
         await _categoryDb.insertCategory(category);
-      } catch (_) {}
+        categoriesRestored++;
+      } catch (e) {
+        errors.add('Category "${data['name'] ?? data['id']}": ${e.toString()}');
+      }
     }
 
-    final paymentTypes = data['paymentTypes'] as List<dynamic>? ?? [];
-    for (final ptData in paymentTypes) {
+    // 3. PaymentTypes (no dependencies)
+    for (final data in backup.paymentTypes) {
       try {
-        final pt = PaymentType.fromMap(ptData as Map<String, dynamic>);
+        final pt = PaymentType.fromMap(data);
         await _paymentTypeDb.insertPaymentType(pt);
-      } catch (_) {}
+        paymentTypesRestored++;
+      } catch (e) {
+        errors.add('PaymentType "${data['name'] ?? data['id']}": ${e.toString()}');
+      }
     }
 
-    final transactions = data['transactions'] as List<dynamic>? ?? [];
-    for (final txData in transactions) {
+    // 4. Events (no dependencies, but transactions reference them)
+    for (final data in backup.events) {
       try {
-        final tx = Transaction.fromMap(txData as Map<String, dynamic>);
-        await _transactionDb.insertTransaction(tx);
-      } catch (_) {}
+        final event = Event.fromMap(data);
+        await _eventDb.insertEvent(event);
+        eventsRestored++;
+      } catch (e) {
+        errors.add('Event "${data['name'] ?? data['id']}": ${e.toString()}');
+      }
     }
 
-    final budgets = data['budgets'] as List<dynamic>? ?? [];
-    for (final budgetData in budgets) {
+    // 5. Places (no dependencies, but transactions reference them)
+    for (final data in backup.places) {
       try {
-        final budget = Budget.fromMap(budgetData as Map<String, dynamic>);
-        await _budgetDb.insertBudget(budget);
-      } catch (_) {}
-    }
-
-    final recurring = data['recurringTransactions'] as List<dynamic>? ?? [];
-    for (final rtData in recurring) {
-      try {
-        final rt = RecurringTransaction.fromMap(rtData as Map<String, dynamic>);
-        await _recurringDb.insert(rt);
-      } catch (_) {}
-    }
-
-    final places = data['places'] as List<dynamic>? ?? [];
-    for (final placeData in places) {
-      try {
-        final place = Place.fromMap(placeData as Map<String, dynamic>);
+        final place = Place.fromMap(data);
         await _placeDb.insert(place);
-      } catch (_) {}
+        placesRestored++;
+      } catch (e) {
+        errors.add('Place "${data['name'] ?? data['id']}": ${e.toString()}');
+      }
     }
 
-    final currencies = data['currencies'] as List<dynamic>? ?? [];
-    for (final currencyData in currencies) {
+    // 6. Currencies (no dependencies)
+    for (final data in backup.currencies) {
       try {
-        final currency = Currency.fromMap(currencyData as Map<String, dynamic>);
+        final currency = Currency.fromMap(data);
         await _currencyDb.insert(currency);
-      } catch (_) {}
+        currenciesRestored++;
+      } catch (e) {
+        errors.add('Currency "${data['name'] ?? data['id']}": ${e.toString()}');
+      }
     }
 
-    // Restore attachment database records
-    final attachments = data['attachments'] as List<dynamic>? ?? [];
-    final attachmentDb = AttachmentDatabase();
-    for (final attData in attachments) {
+    // 7. Transactions (depend on accounts, categories, paymentTypes, events, places)
+    for (final data in backup.transactions) {
       try {
-        final att = Attachment.fromMap(attData as Map<String, dynamic>);
-        await attachmentDb.insertAttachment(att);
-      } catch (_) {}
+        final tx = Transaction.fromMap(data);
+        await _transactionDb.insertTransaction(tx);
+        transactionsRestored++;
+      } catch (e) {
+        errors.add('Transaction "${data['title'] ?? data['id']}": ${e.toString()}');
+      }
     }
+
+    // 8. Budgets (depend on categories)
+    for (final data in backup.budgets) {
+      try {
+        final budget = Budget.fromMap(data);
+        await _budgetDb.insertBudget(budget);
+        budgetsRestored++;
+      } catch (e) {
+        errors.add('Budget "${data['id']}": ${e.toString()}');
+      }
+    }
+
+    // 9. Recurring Transactions (depend on accounts, categories, paymentTypes)
+    for (final data in backup.recurringTransactions) {
+      try {
+        final rt = RecurringTransaction.fromMap(data);
+        await _recurringDb.insert(rt);
+        recurringRestored++;
+      } catch (e) {
+        errors.add('RecurringTransaction "${data['id']}": ${e.toString()}');
+      }
+    }
+
+    // 10. Models (transaction templates, no dependencies)
+    for (final data in backup.models) {
+      try {
+        final model = TransactionModel.fromMap(data);
+        await _modelDb.insertModel(model);
+        modelsRestored++;
+      } catch (e) {
+        errors.add('Model "${data['name'] ?? data['id']}": ${e.toString()}');
+      }
+    }
+
+    // 11. Attachments (depend on transactions)
+    final attachmentDb = AttachmentDatabase();
+    for (final data in backup.attachments) {
+      try {
+        final att = Attachment.fromMap(data);
+        await attachmentDb.insertAttachment(att);
+        attachmentsRestored++;
+      } catch (e) {
+        errors.add('Attachment "${data['id']}": ${e.toString()}');
+      }
+    }
+
+    // Warnings for missing references
+    if (eventsRestored < backup.events.length) {
+      warnings.add('${backup.events.length - eventsRestored} events failed to restore');
+    }
+    if (modelsRestored < backup.models.length) {
+      warnings.add('${backup.models.length - modelsRestored} models failed to restore');
+    }
+
+    return RestoreResult(
+      success: errors.isEmpty,
+      accountsRestored: accountsRestored,
+      categoriesRestored: categoriesRestored,
+      paymentTypesRestored: paymentTypesRestored,
+      eventsRestored: eventsRestored,
+      placesRestored: placesRestored,
+      currenciesRestored: currenciesRestored,
+      transactionsRestored: transactionsRestored,
+      budgetsRestored: budgetsRestored,
+      recurringRestored: recurringRestored,
+      modelsRestored: modelsRestored,
+      attachmentsRestored: attachmentsRestored,
+      errors: errors,
+      warnings: warnings,
+    );
   }
 
   /// Restore attachment files from ZIP archive
-  Future<void> _restoreAttachmentsFromArchive(Archive archive) async {
+  Future<int> _restoreAttachmentsFromArchive(Archive archive) async {
     final appDir = await getApplicationDocumentsDirectory();
     final attachmentsDir = Directory(p.join(appDir.path, 'attachments'));
     if (!await attachmentsDir.exists()) {
       await attachmentsDir.create(recursive: true);
     }
 
+    int restored = 0;
     for (final file in archive) {
       if (file.name.startsWith('attachments/') && file.isFile) {
-        final fileName = p.basename(file.name);
-        final outputFile = File(p.join(attachmentsDir.path, fileName));
-        await outputFile.writeAsBytes(file.content as List<int>);
+        try {
+          final fileName = p.basename(file.name);
+          final outputFile = File(p.join(attachmentsDir.path, fileName));
+          await outputFile.writeAsBytes(file.content as List<int>);
+          restored++;
+        } catch (_) {
+          // Skip files that can't be written
+        }
       }
     }
+    return restored;
   }
 
   /// Get list of available backup files with metadata
@@ -433,7 +655,7 @@ class BackupService {
         return backupDir;
       }
     }
-    return await _getBackupDirectory();
+    return await _getDefaultBackupDirectory();
   }
 
   Future<int> deleteOldBackups({int keepCount = 5}) async {
@@ -472,3 +694,4 @@ class BackupInfo {
     return '${(sizeBytes / (1024 * 1024)).toStringAsFixed(1)} MB';
   }
 }
+

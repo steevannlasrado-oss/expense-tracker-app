@@ -18,7 +18,6 @@ import '../providers/currency_provider.dart';
 import '../services/transfer_service.dart';
 import 'image_preview_screen.dart';
 import 'pdf_viewer_screen.dart';
-
 enum _AddTxType { expense, income, transfer }
 
 class AddTransactionScreen extends StatefulWidget {
@@ -294,7 +293,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
           );
         }
         return DropdownButtonFormField<String>(
-          value: _fromAccountId,
+          initialValue: _fromAccountId,
           decoration: const InputDecoration(
             labelText: 'From Account',
             prefixIcon: Icon(Icons.account_balance_wallet),
@@ -323,7 +322,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
           );
         }
         return DropdownButtonFormField<String>(
-          value: _toAccountId,
+          initialValue: _toAccountId,
           decoration: const InputDecoration(
             labelText: 'To Account',
             prefixIcon: Icon(Icons.account_balance),
@@ -342,7 +341,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     return Consumer<AccountProvider>(
       builder: (context, accountProvider, child) {
         return DropdownButtonFormField<String>(
-          value: _selectedAccountId,
+          initialValue: _selectedAccountId,
           decoration: const InputDecoration(
             labelText: 'Account',
             prefixIcon: Icon(Icons.account_balance_wallet),
@@ -366,7 +365,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
             : categoryProvider.incomeCategories;
 
         return DropdownButtonFormField<String>(
-          value: _selectedCategoryId,
+          initialValue: _selectedCategoryId,
           decoration: const InputDecoration(
             labelText: 'Category',
             prefixIcon: Icon(Icons.category),
@@ -385,7 +384,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     return Consumer<PaymentTypeProvider>(
       builder: (context, paymentTypeProvider, child) {
         return DropdownButtonFormField<String>(
-          value: _selectedPaymentTypeId,
+          initialValue: _selectedPaymentTypeId,
           decoration: const InputDecoration(
             labelText: 'Payment Method',
             prefixIcon: Icon(Icons.payment),
@@ -436,7 +435,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
           ));
         }
         return DropdownButtonFormField<String>(
-          value: _selectedEventId,
+          initialValue: _selectedEventId,
           decoration: const InputDecoration(
             labelText: 'Event (Optional)',
             prefixIcon: Icon(Icons.event_note),
@@ -560,17 +559,17 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                     ),
-                    child: Row(
+                    child: const Row(
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.baseline,
                       textBaseline: TextBaseline.alphabetic,
                       children: [
-                        const Icon(Icons.camera_alt, size: 20),
-                        const SizedBox(width: 6),
+                        Icon(Icons.camera_alt, size: 20),
+                        SizedBox(width: 6),
                         Text(
                           'Camera',
                           textAlign: TextAlign.center,
-                          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500, height: 1.2),
+                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, height: 1.2),
                         ),
                       ],
                     ),
@@ -583,17 +582,17 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                     ),
-                    child: Row(
+                    child: const Row(
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.baseline,
                       textBaseline: TextBaseline.alphabetic,
                       children: [
-                        const Icon(Icons.photo_library, size: 20),
-                        const SizedBox(width: 6),
+                        Icon(Icons.photo_library, size: 20),
+                        SizedBox(width: 6),
                         Text(
                           'Gallery',
                           textAlign: TextAlign.center,
-                          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500, height: 1.2),
+                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, height: 1.2),
                         ),
                       ],
                     ),
@@ -606,17 +605,17 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                     ),
-                    child: Row(
+                    child: const Row(
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.baseline,
                       textBaseline: TextBaseline.alphabetic,
                       children: [
-                        const Icon(Icons.picture_as_pdf, size: 20),
-                        const SizedBox(width: 6),
+                        Icon(Icons.picture_as_pdf, size: 20),
+                        SizedBox(width: 6),
                         Text(
                           'PDF',
                           textAlign: TextAlign.center,
-                          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500, height: 1.2),
+                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, height: 1.2),
                         ),
                       ],
                     ),

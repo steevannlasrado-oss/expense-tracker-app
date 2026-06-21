@@ -93,17 +93,11 @@ class Category {
     );
   }
 
-  /// Check if this is a root category (no parent)
-  bool get isRootCategory => parentId == null;
-
   /// Check if this is an income category
   bool get isIncome => type == CategoryType.income;
 
   /// Check if this is an expense category
   bool get isExpense => type == CategoryType.expense;
-
-  /// Check if this is the transfer category
-  bool get isTransferCategory => id == transferCategoryId;
 
   @override
   String toString() {

@@ -140,7 +140,7 @@ class _TransactionListScreenState extends State<TransactionListScreen> {
     ]);
 
     setState(() {
-      _categories = categoryProvider.categories;
+      _categories = categoryProvider.allCategories;
       _accounts = accountProvider.accounts;
       _paymentTypes = paymentTypeProvider.paymentTypes;
       _events = eventProvider.events;

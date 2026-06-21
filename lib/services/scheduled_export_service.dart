@@ -8,9 +8,13 @@ import '../providers/transaction_provider.dart';
 import '../providers/category_provider.dart';
 import '../providers/account_provider.dart';
 import '../providers/payment_type_provider.dart';
+import '../providers/event_provider.dart';
+import '../providers/place_provider.dart';
 import '../models/category.dart';
 import '../models/account.dart';
 import '../models/payment_type.dart';
+import '../models/event.dart';
+import '../models/place.dart';
 
 /// Service for managing scheduled CSV/PDF export.
 /// Triggers on app open based on user frequency preference.
@@ -91,6 +95,8 @@ class ScheduledExportService {
       final catProvider = Provider.of<CategoryProvider>(context, listen: false);
       final accProvider = Provider.of<AccountProvider>(context, listen: false);
       final ptProvider = Provider.of<PaymentTypeProvider>(context, listen: false);
+      final eventProvider = Provider.of<EventProvider>(context, listen: false);
+      final placeProvider = Provider.of<PlaceProvider>(context, listen: false);
 
       final transactions = txProvider.transactions;
       if (transactions.isEmpty) return null;
@@ -107,6 +113,14 @@ class ScheduledExportService {
       for (final pt in ptProvider.paymentTypes) {
         paymentTypes[pt.id] = pt;
       }
+      final events = <String, Event>{};
+      for (final e in eventProvider.events) {
+        events[e.id] = e;
+      }
+      final places = <String, Place>{};
+      for (final p in placeProvider.places) {
+        places[p.id] = p;
+      }
 
       File? file;
       if (format == 'pdf') {
@@ -115,6 +129,8 @@ class ScheduledExportService {
           categories: categories,
           accounts: accounts,
           paymentTypes: paymentTypes,
+          events: events,
+          places: places,
         );
       } else {
         file = await exportService.exportToCSV(
@@ -122,6 +138,8 @@ class ScheduledExportService {
           categories: categories,
           accounts: accounts,
           paymentTypes: paymentTypes,
+          events: events,
+          places: places,
         );
       }
 

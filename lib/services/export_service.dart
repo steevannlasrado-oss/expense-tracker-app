@@ -1,4 +1,4 @@
-import 'dart:io';
+﻿import 'dart:io';
 import 'package:csv/csv.dart';
 import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
@@ -10,12 +10,23 @@ import '../models/transaction.dart';
 import '../models/account.dart';
 import '../models/category.dart';
 import '../models/payment_type.dart';
+import '../models/event.dart';
+import '../models/place.dart';
 
 /// Service for exporting transactions to CSV and PDF formats
 class ExportService {
   static final ExportService _instance = ExportService._internal();
   factory ExportService() => _instance;
   ExportService._internal();
+
+  /// Sanitize a cell value to prevent CSV injection attacks.
+  /// Prefixes a single-quote to neutralize formula-triggering characters.
+  static String _sanitizeCsvCell(String value) {
+    if (value.isNotEmpty && const ['=', '+', '-', '@', '|'].contains(value[0])) {
+      return "'$value";
+    }
+    return value;
+  }
 
   static const String _keyExportFolder = 'export_folder_path';
 
@@ -73,6 +84,8 @@ class ExportService {
     required Map<String, Category> categories,
     required Map<String, Account> accounts,
     required Map<String, PaymentType> paymentTypes,
+    required Map<String, Event> events,
+    required Map<String, Place> places,
     String? accountFilter,
     DateTime? startDate,
     DateTime? endDate,
@@ -100,6 +113,8 @@ class ExportService {
         'Category',
         'Account',
         'Payment Method',
+        'Event',
+        'Place',
         'Notes',
       ]);
 
@@ -107,16 +122,20 @@ class ExportService {
         final categoryName = categories[t.categoryId]?.name ?? 'Unknown';
         final accountName = accounts[t.accountId]?.name ?? 'Unknown';
         final paymentName = paymentTypes[t.paymentTypeId]?.name ?? 'Unknown';
+        final eventName = t.eventId != null ? (events[t.eventId]?.name ?? '') : '';
+        final placeName = t.placeId != null ? (places[t.placeId]?.name ?? '') : '';
 
         rows.add([
           DateFormat('yyyy-MM-dd HH:mm').format(t.date),
-          t.title,
+          _sanitizeCsvCell(t.title),
           t.isExpense ? 'Expense' : 'Income',
           t.amount.toStringAsFixed(2),
-          categoryName,
-          accountName,
-          paymentName,
-          t.notes ?? '',
+          _sanitizeCsvCell(categoryName),
+          _sanitizeCsvCell(accountName),
+          _sanitizeCsvCell(paymentName),
+          _sanitizeCsvCell(eventName),
+          _sanitizeCsvCell(placeName),
+          _sanitizeCsvCell(t.notes ?? ''),
         ]);
       }
 
@@ -146,7 +165,7 @@ class ExportService {
         rows.add([]);
         rows.add([
           'Account Filter',
-          accounts[accountFilter]?.name ?? 'Unknown',
+          _sanitizeCsvCell(accounts[accountFilter]?.name ?? 'Unknown'),
         ]);
       }
 
@@ -164,6 +183,8 @@ class ExportService {
     required Map<String, Category> categories,
     required Map<String, Account> accounts,
     required Map<String, PaymentType> paymentTypes,
+    required Map<String, Event> events,
+    required Map<String, Place> places,
     String? accountFilter,
     DateTime? startDate,
     DateTime? endDate,
@@ -270,7 +291,9 @@ class ExportService {
                   3: const pw.FlexColumnWidth(1.5),
                   4: const pw.FlexColumnWidth(2),
                   5: const pw.FlexColumnWidth(2),
-                  6: const pw.FlexColumnWidth(2),
+                  6: const pw.FlexColumnWidth(1.5),
+                  7: const pw.FlexColumnWidth(2),
+                  8: const pw.FlexColumnWidth(2),
                 },
                 children: [
                   pw.TableRow(
@@ -285,6 +308,8 @@ class ExportService {
                       _buildTableHeader('Category'),
                       _buildTableHeader('Account'),
                       _buildTableHeader('Payment'),
+                      _buildTableHeader('Event'),
+                      _buildTableHeader('Place'),
                     ],
                   ),
                   ...transactions.map((t) {
@@ -294,6 +319,8 @@ class ExportService {
                         accounts[t.accountId]?.name ?? 'Unknown';
                     final paymentName =
                         paymentTypes[t.paymentTypeId]?.name ?? 'Unknown';
+                    final eventName = t.eventId != null ? (events[t.eventId]?.name ?? '') : '';
+                    final placeName = t.placeId != null ? (places[t.placeId]?.name ?? '') : '';
                     final sign = t.isExpense ? '-' : '';
                     final amountStr = t.amount.toStringAsFixed(2);
                     return pw.TableRow(
@@ -305,6 +332,8 @@ class ExportService {
                         _buildTableCell(categoryName),
                         _buildTableCell(accountName),
                         _buildTableCell(paymentName),
+                        _buildTableCell(eventName),
+                        _buildTableCell(placeName),
                       ],
                     );
                   }),

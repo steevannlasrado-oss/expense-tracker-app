@@ -99,7 +99,7 @@ class _EntityTransactionsScreenState extends State<EntityTransactionsScreen> {
       if (mounted) {
         setState(() {
           _transactions = transactions;
-          _categories = categoryProvider.categories;
+          _categories = categoryProvider.allCategories;
           _accounts = accountProvider.accounts;
           _isLoading = false;
         });

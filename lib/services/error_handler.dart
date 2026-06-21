@@ -76,38 +76,6 @@ ${stackTrace != null ? 'StackTrace:\n$stackTrace' : ''}
     }
   }
 
-  /// Export logs as JSON format for structured debugging.
-  /// Returns the exported file path, or null if no logs exist.
-  static Future<String?> exportLogsAsJson() async {
-    if (_logFile == null || !await _logFile!.exists()) return null;
-    try {
-      final content = await _logFile!.readAsString();
-      final entries = content.split('---\n').where((e) => e.trim().isNotEmpty);
-      final jsonEntries = entries.map((entry) {
-        final lines = entry.trim().split('\n');
-        final timestamp = lines.isNotEmpty ? lines[0].replaceAll('[', '').replaceAll(']', '') : '';
-        final sourceLine = lines.length > 1 ? lines[1] : '';
-        final errorLine = lines.length > 2 ? lines[2].replaceAll('Error: ', '') : '';
-        final stackTrace = lines.length > 3 ? lines.sublist(3).join('\n') : '';
-        return '{"timestamp":"$timestamp","source":"$sourceLine","error":"${errorLine.replaceAll('"', '\\"')}","stackTrace":"${stackTrace.replaceAll('"', '\\"').replaceAll('\n', '\\n')}"}';
-      }).toList();
-
-      final jsonContent = '[\n${jsonEntries.join(',\n')}\n]';
-
-      final dir = await getApplicationDocumentsDirectory();
-      final exportDir = Directory('${dir.path}/exports');
-      if (!await exportDir.exists()) {
-        await exportDir.create(recursive: true);
-      }
-      final timestamp = DateTime.now().toIso8601String().replaceAll(':', '-').substring(0, 19);
-      final exportFile = File('${exportDir.path}/error_log_$timestamp.json');
-      await exportFile.writeAsString(jsonContent);
-      return exportFile.path;
-    } catch (_) {
-      return null;
-    }
-  }
-
   /// Clear the log file.
   static Future<void> clearLog() async {
     if (_logFile == null) return;

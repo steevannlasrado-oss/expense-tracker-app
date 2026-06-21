@@ -28,15 +28,6 @@ class TransactionModel {
        createdAt = createdAt ?? DateTime.now(),
        updatedAt = updatedAt ?? DateTime.now();
 
-  /// Whether this model has at least one field besides name
-  bool get hasFields =>
-      defaultAmount != null ||
-      accountId != null ||
-      categoryId != null ||
-      paymentTypeId != null ||
-      placeId != null ||
-      (notes != null && notes!.isNotEmpty);
-
   /// Convert to Map for database storage
   Map<String, dynamic> toMap() {
     return {

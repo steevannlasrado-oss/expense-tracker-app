@@ -819,7 +819,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final hasNewItems =
         result.hasNewCategories ||
         result.hasNewAccounts ||
-        result.hasNewPaymentTypes;
+        result.hasNewPaymentTypes ||
+        result.hasNewEvents ||
+        result.hasNewPlaces;
 
     final message = StringBuffer();
     message.writeln('${result.imported} transactions imported.');
@@ -845,6 +847,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (result.createdPaymentTypes.isNotEmpty) {
         message.writeln(
           'New payment types: ${result.createdPaymentTypes.join(", ")}',
+        );
+      }
+      if (result.createdEvents.isNotEmpty) {
+        message.writeln(
+          'New events: ${result.createdEvents.join(", ")}',
+        );
+      }
+      if (result.createdPlaces.isNotEmpty) {
+        message.writeln(
+          'New places: ${result.createdPlaces.join(", ")}',
         );
       }
     }
