@@ -14,24 +14,18 @@ Offline-first personal expense tracker built with Flutter. No cloud, no tracking
 
 ## Download
 
-Get the latest release from [GitHub Releases](https://github.com/steevannlasrado-oss/expense-tracker-app/releases).
-
 **Latest Release: v1.2.0**
 
-| File | Type | Size | Description |
-|------|------|------|-------------|
-| `expense-tracker-v1.2.0.apk` | Universal APK | 77.4 MB | All architectures in one file |
-| `expense-tracker-v1.2.0-arm64-v8a.apk` | Split APK | 28.5 MB | Most modern phones (2018+) |
-| `expense-tracker-v1.2.0-armeabi-v7a.apk` | Split APK | 25.4 MB | Older 32-bit phones |
-| `expense-tracker-v1.2.0-x86_64.apk` | Split APK | 31.6 MB | Emulators, some tablets |
-| `expense-tracker-v1.2.0.aab` | App Bundle | 55.7 MB | For Google Play Store submission |
+| File | Size | Description |
+|------|------|-------------|
+| [app-release.apk](https://github.com/steevannlasrado-oss/expense-tracker-app/releases/download/v1.2.0/app-release.apk) | 77 MB | Universal — all devices |
+| [app-arm64-v8a-release.apk](https://github.com/steevannlasrado-oss/expense-tracker-app/releases/download/v1.2.0/app-arm64-v8a-release.apk) | 28 MB | Modern phones (2018+) |
+| [app-armeabi-v7a-release.apk](https://github.com/steevannlasrado-oss/expense-tracker-app/releases/download/v1.2.0/app-armeabi-v7a-release.apk) | 25 MB | Older 32-bit phones |
+| [app-x86_64-release.apk](https://github.com/steevannlasrado-oss/expense-tracker-app/releases/download/v1.2.0/app-x86_64-release.apk) | 31 MB | Emulators & tablets |
 
-**How to check your device architecture:**
-- Go to Settings → About Phone → check processor/CPU info
-- Or use an app like "Droid Hardware Info"
-- Most phones made after 2018 use **arm64-v8a**
+> 💡 **Tip:** Most phones made after 2018 use **arm64-v8a**. Using the split APK gives you a **70% smaller** download.
 
-> 💡 **Tip:** Use the split APK matching your device architecture for **70% smaller** download.
+[View all releases](https://github.com/steevannlasrado-oss/expense-tracker-app/releases)
 
 ## Features
 
