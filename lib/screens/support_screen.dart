@@ -84,22 +84,22 @@ class SupportScreen extends StatelessWidget {
                         context: context,
                         builder: (context) => AlertDialog(
                           title: const Text('Report a Bug'),
-                          content: Column(
+                          content: const Column(
                             mainAxisSize: MainAxisSize.min,
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text('To report a bug, please visit:'),
-                              const SizedBox(height: 8),
+                              Text('To report a bug, please visit:'),
+                              SizedBox(height: 8),
                               Text(
                                 githubIssues,
-                                style: const TextStyle(fontWeight: FontWeight.bold),
+                                style: TextStyle(fontWeight: FontWeight.bold),
                               ),
-                              const SizedBox(height: 16),
-                              const Text('Please include:'),
-                              const Text('• What you were doing'),
-                              const Text('• What happened'),
-                              const Text('• What you expected to happen'),
-                              const Text('• Your device and OS version'),
+                              SizedBox(height: 16),
+                              Text('Please include:'),
+                              Text('• What you were doing'),
+                              Text('• What happened'),
+                              Text('• What you expected to happen'),
+                              Text('• Your device and OS version'),
                             ],
                           ),
                           actions: [
@@ -116,13 +116,13 @@ class SupportScreen extends StatelessWidget {
                   ListTile(
                     leading: const Icon(Icons.code),
                     title: const Text('GitHub Repository'),
-                    subtitle: Text(githubRepo),
+                    subtitle: const Text(githubRepo),
                     trailing: const Icon(Icons.open_in_new),
                     onTap: () {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
+                        const SnackBar(
                           content: Text('GitHub: $githubRepo'),
-                          duration: const Duration(seconds: 4),
+                          duration: Duration(seconds: 4),
                         ),
                       );
                     },

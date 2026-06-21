@@ -8,6 +8,7 @@ import '../providers/place_provider.dart';
 import '../providers/recurring_transaction_provider.dart';
 import '../providers/currency_provider.dart';
 import '../providers/transaction_provider.dart';
+import '../models/transaction.dart';
 import 'transaction_form_screen.dart';
 import 'accounts_screen.dart';
 import 'categories_screen.dart';
@@ -602,7 +603,7 @@ class _SummaryCard extends StatelessWidget {
 }
 
 class _TransactionCard extends StatelessWidget {
-  final dynamic transaction;
+  final Transaction transaction;
 
   const _TransactionCard({required this.transaction});
 

@@ -222,7 +222,7 @@ class _ModelCard extends StatelessWidget {
                 if (model.defaultAmount != null)
                   _Chip(
                     icon: Icons.attach_money,
-                    label: Provider.of<CurrencyProvider>(context, listen: false).symbol + '${model.defaultAmount!.toStringAsFixed(2)}',
+                    label: '${Provider.of<CurrencyProvider>(context, listen: false).symbol}${model.defaultAmount!.toStringAsFixed(2)}',
                     color: Colors.green,
                   ),
                 if (model.categoryId != null)

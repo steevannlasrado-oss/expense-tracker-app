@@ -115,8 +115,6 @@ class Transaction {
 
   bool get isIncomeTransaction => !isExpense && transferId == null;
 
-  DateTime get dateOnly => DateTime(date.year, date.month, date.day);
-
   @override
   String toString() {
     return 'Transaction{id: $id, title: $title, amount: $amount, isExpense: $isExpense}';

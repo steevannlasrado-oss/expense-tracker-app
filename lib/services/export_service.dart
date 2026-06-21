@@ -19,6 +19,15 @@ class ExportService {
   factory ExportService() => _instance;
   ExportService._internal();
 
+  /// Sanitize a cell value to prevent CSV injection attacks.
+  /// Prefixes a single-quote to neutralize formula-triggering characters.
+  static String _sanitizeCsvCell(String value) {
+    if (value.isNotEmpty && const ['=', '+', '-', '@', '|'].contains(value[0])) {
+      return "'$value";
+    }
+    return value;
+  }
+
   static const String _keyExportFolder = 'export_folder_path';
 
   /// Set custom export folder path
@@ -118,15 +127,15 @@ class ExportService {
 
         rows.add([
           DateFormat('yyyy-MM-dd HH:mm').format(t.date),
-          t.title,
+          _sanitizeCsvCell(t.title),
           t.isExpense ? 'Expense' : 'Income',
           t.amount.toStringAsFixed(2),
-          categoryName,
-          accountName,
-          paymentName,
-          eventName,
-          placeName,
-          t.notes ?? '',
+          _sanitizeCsvCell(categoryName),
+          _sanitizeCsvCell(accountName),
+          _sanitizeCsvCell(paymentName),
+          _sanitizeCsvCell(eventName),
+          _sanitizeCsvCell(placeName),
+          _sanitizeCsvCell(t.notes ?? ''),
         ]);
       }
 
@@ -156,7 +165,7 @@ class ExportService {
         rows.add([]);
         rows.add([
           'Account Filter',
-          accounts[accountFilter]?.name ?? 'Unknown',
+          _sanitizeCsvCell(accounts[accountFilter]?.name ?? 'Unknown'),
         ]);
       }
 

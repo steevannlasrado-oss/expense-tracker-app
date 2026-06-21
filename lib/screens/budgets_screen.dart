@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../models/budget.dart';
+import '../models/category.dart';
 import '../providers/budget_provider.dart';
 import '../providers/category_provider.dart';
 import '../providers/transaction_provider.dart';
@@ -278,7 +279,7 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
 
   void _showBudgetDialog(
     BuildContext context,
-    dynamic category,
+    Category category,
     Budget? existingBudget,
   ) {
     debugPrint(
@@ -531,7 +532,7 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
 }
 
 class _BudgetCard extends StatelessWidget {
-  final dynamic category;
+  final Category category;
   final Budget? budget;
   final double spending;
   final double progress;
