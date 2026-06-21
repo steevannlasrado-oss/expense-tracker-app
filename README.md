@@ -1,39 +1,37 @@
 # Expense Tracker App
 
+[![Version](https://img.shields.io/badge/version-1.2.0-blue.svg)](https://github.com/steevannlasrado-oss/expense-tracker-app/releases)
+[![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![Platform](https://img.shields.io/badge/platform-Android-orange.svg)](https://github.com/steevannlasrado-oss/expense-tracker-app/releases)
+
 Offline-first personal expense tracker built with Flutter. No cloud, no tracking, no ads. Your financial data stays on your device.
 
 ## Screenshots
 
-![Home Screen](ScreenShot/Screenshot%202026-06-19%20005436.png)
+![Dashboard](assets/screenshots/screenshot-main.png)
 
-![Transaction List](ScreenShot/Screenshot%202026-06-19%20005521.png)
-
-![Add Transaction](ScreenShot/Screenshot%202026-06-19%20005623.png)
-
-![Charts](ScreenShot/Screenshot%202026-06-19%20005735.png)
-
-![Settings](ScreenShot/Screenshot%202026-06-19%20005841.png)
+![Transaction List](assets/screenshots/screenshot-list.png)
 
 ## Download
 
 Get the latest release from [GitHub Releases](https://github.com/steevannlasrado-oss/expense-tracker-app/releases).
 
-**APK Variants (choose one for your device):**
+**Latest Release: v1.2.0**
 
-| APK | Architecture | Size | Device |
-|-----|-------------|------|--------|
-| `app-arm64-v8a-release.apk` | arm64-v8a | ~25 MB | Most modern phones (2018+) |
-| `app-armeabi-v7a-release.apk` | armeabi-v7a | ~20 MB | Older 32-bit phones |
-| `app-x86_64-release.apk` | x86_64 | ~25 MB | Emulators, some tablets |
+| File | Type | Size | Description |
+|------|------|------|-------------|
+| `expense-tracker-v1.2.0.apk` | Universal APK | 77.4 MB | All architectures in one file |
+| `expense-tracker-v1.2.0-arm64-v8a.apk` | Split APK | 28.5 MB | Most modern phones (2018+) |
+| `expense-tracker-v1.2.0-armeabi-v7a.apk` | Split APK | 25.4 MB | Older 32-bit phones |
+| `expense-tracker-v1.2.0-x86_64.apk` | Split APK | 31.6 MB | Emulators, some tablets |
+| `expense-tracker-v1.2.0.aab` | App Bundle | 55.7 MB | For Google Play Store submission |
 
 **How to check your device architecture:**
 - Go to Settings → About Phone → check processor/CPU info
 - Or use an app like "Droid Hardware Info"
 - Most phones made after 2018 use **arm64-v8a**
 
-**App Bundle (AAB):** `app-release.aab` — for Google Play Store submission.
-
-> Previous single APK was ~81 MB. Split APKs are ~20-25 MB each — **70% smaller** download.
+> 💡 **Tip:** Use the split APK matching your device architecture for **70% smaller** download.
 
 ## Features
 
