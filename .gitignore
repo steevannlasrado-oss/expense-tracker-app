@@ -48,6 +48,9 @@ app.*.map.json
 # Screenshots (uploaded as GitHub release assets, not committed to repo)
 ScreenShot/
 
+# Release artifacts (APK/AAB - uploaded to GitHub Releases, not committed to repo)
+releases/
+
 # Node.js / Puppeteer tools
 tools/node_modules/
 tools/package-lock.json
